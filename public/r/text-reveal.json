@@ -1,0 +1,51 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "text-reveal",
+  "type": "registry:ui",
+  "title": "Text Reveal",
+  "description": "A headline that arrives word by word, by blur, rise or fade, the first time it scrolls into view. It plays once, the full sentence is in the accessible name from the start, and reduced motion shows the words straight away.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn",
+    "motion"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/text-reveal/text-reveal.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/text-reveal/text-reveal.tsx",
+      "content": "\"use client\";\n\nimport { MotionConfig, motion } from \"motion/react\";\nimport type { ElementType } from \"react\";\n\nimport { cn } from \"../lib/cn\";\nimport { ease } from \"../lib/motion\";\n\nexport type TextRevealVariant = \"blur\" | \"rise\" | \"fade\";\n\nexport interface TextRevealProps {\n  /** Plain text. It is split into words, so markup inside would be lost. */\n  children: string;\n  /** The element to render: `h1`, `h2`, `p`. */\n  as?: ElementType;\n  variant?: TextRevealVariant;\n  /** Seconds between words. */\n  stagger?: number;\n  /** Seconds before the first word. */\n  delay?: number;\n  className?: string;\n}\n\nconst hidden = {\n  blur: { opacity: 0, filter: \"blur(8px)\", y: 4 },\n  rise: { opacity: 0, y: \"0.6em\" },\n  fade: { opacity: 0 },\n} as const;\n\nconst shown = { opacity: 1, filter: \"blur(0px)\", y: 0 };\n\n/**\n * A heading that arrives a word at a time the first time it scrolls into view.\n *\n * For the one headline on a page that deserves an entrance, not for body copy:\n * text that animates on every scroll is text people wait for. It plays once,\n * the full sentence is in the accessibility tree from the first frame — the\n * animated words are hidden from assistive technology — and with reduced motion\n * the words are simply there.\n */\nexport function TextReveal({\n  children,\n  as: Tag = \"p\",\n  variant = \"blur\",\n  stagger = 0.06,\n  delay = 0,\n  className,\n}: TextRevealProps) {\n  const words = children.split(/\\s+/).filter(Boolean);\n\n  return (\n    <MotionConfig reducedMotion=\"user\">\n      <Tag data-slot=\"text-reveal\" className={cn(className)}>\n        <span className=\"sr-only\">{children}</span>\n        <motion.span\n          aria-hidden\n          initial=\"hidden\"\n          whileInView=\"shown\"\n          viewport={{ once: true, amount: 0.6 }}\n          transition={{ staggerChildren: stagger, delayChildren: delay }}\n          className=\"inline\"\n        >\n          {words.map((word, index) => (\n            <span\n              key={index}\n              className={\n                variant === \"rise\"\n                  ? \"inline-block overflow-hidden pb-[0.08em] align-bottom\"\n                  : \"inline\"\n              }\n            >\n              <motion.span\n                variants={{ hidden: hidden[variant], shown }}\n                transition={{ duration: 0.5, ease: ease.entrance }}\n                className=\"inline-block\"\n              >\n                {word}\n              </motion.span>\n              {index < words.length - 1 ? \" \" : null}\n            </span>\n          ))}\n        </motion.span>\n      </Tag>\n    </MotionConfig>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    },
+    {
+      "path": "registry/lib/motion.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/motion.ts",
+      "content": "/**\n * Motion presets. Every Forme component that animates uses these, so motion\n * across the whole library feels like one hand made it.\n *\n * Nothing is imported here on purpose: these are plain values, so the shared\n * timing costs no bundle and installs no animation runtime.\n */\n// These mirror the `--ease-*` and `--duration-*` tokens in foundation.css, so a\n// Motion animation and a CSS transition on the same page move with one curve.\nexport const ease = {\n  /** Default for state changes: a strong ease-out. `--ease-standard`. */\n  standard: [0.22, 1, 0.36, 1],\n  /** For something entering. `--ease-entrance`. */\n  entrance: [0.22, 1, 0.36, 1],\n  /** For something leaving, always at `fast`: it accelerates away. `--ease-exit`. */\n  exit: [0.4, 0, 1, 1],\n  /** For a dialog or drawer. `--ease-modal`. */\n  modal: [0.32, 0.72, 0, 1],\n} as const;\n\nexport const duration = {\n  instant: 0,\n  /** Menus, popovers, tooltips, every exit. */\n  fast: 0.15,\n  /** Toasts, a switch thumb, a checkbox tick. */\n  standard: 0.2,\n  /** Dialogs and drawers. */\n  modal: 0.3,\n  /** Content entering a page. */\n  enter: 0.34,\n  /** Charts drawing, bars and meters growing. */\n  slow: 0.4,\n} as const;\n\nexport const spring = {\n  /** Presses, toggles, small movement. */\n  snappy: { type: \"spring\", stiffness: 420, damping: 34, mass: 0.7 },\n  /** Panels and layout that should settle rather than snap. */\n  gentle: { type: \"spring\", stiffness: 220, damping: 26, mass: 0.9 },\n} as const;\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/text-reveal",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "text reveal",
+      "text animation",
+      "blur in",
+      "headline animation",
+      "word stagger"
+    ]
+  }
+}

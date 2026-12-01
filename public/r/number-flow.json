@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "number-flow",
+  "type": "registry:ui",
+  "title": "Number Flow",
+  "description": "A number whose digits roll like an odometer when it changes, so only the digits that changed move. Formatting comes from Intl, so currency signs and separators stay put, and screen readers hear the value once.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/number-flow/number-flow.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/number-flow/number-flow.tsx",
+      "content": "\"use client\";\n\nimport { useMemo } from \"react\";\nimport type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface NumberFlowProps extends Omit<ComponentProps<\"span\">, \"children\"> {\n  /** The number to show. Not needed when `text` is given. */\n  value?: number;\n  format?: Intl.NumberFormatOptions;\n  locale?: Intl.LocalesArgument;\n  /**\n   * A preformatted string to roll instead of formatting `value`.\n   *\n   * Use it when the text is not an Intl number — `60%`, `9:00`, `3.2×`. The\n   * digits inside it roll; every other character stays where it is.\n   */\n  text?: string;\n  /** Column transition in ms. Defaults to 700; a slider readout wants less. */\n  duration?: number;\n}\n\nconst DIGITS = [\"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\"];\n\n/**\n * A number whose digits roll like an odometer when it changes.\n *\n * Each digit is a column of 0–9 that slides to its value, so 1,289 → 1,312 rolls\n * the hundreds, tens and units at once while the thousands sit still: the eye\n * goes straight to what changed. Formatting comes from `Intl.formatToParts`, so\n * currency signs, separators and compact suffixes stay in place and only digits\n * move; pass `text` for a format Intl cannot express. Columns are keyed from the\n * right, so a number gaining a digit grows on the left as it should.\n *\n * The rolling digits are hidden from assistive technology and the formatted\n * value is rendered once for it. Reduced motion makes the roll a cut.\n */\nexport function NumberFlow({\n  value,\n  format,\n  locale = \"en-US\",\n  text,\n  duration = 700,\n  className,\n  ...props\n}: NumberFlowProps) {\n  const formatter = useMemo(() => new Intl.NumberFormat(locale, format), [locale, format]);\n  const formatted = text ?? formatter.format(value ?? 0);\n  const characters =\n    text === undefined\n      ? formatter\n          .formatToParts(value ?? 0)\n          .flatMap((part) =>\n            part.type === \"integer\" || part.type === \"fraction\"\n              ? [...part.value].map((char) => ({ char, digit: true }))\n              : [...part.value].map((char) => ({ char, digit: false })),\n          )\n      : [...text].map((char) => ({ char, digit: char >= \"0\" && char <= \"9\" }));\n\n  return (\n    <span\n      data-slot=\"number-flow\"\n      className={cn(\"relative inline-flex tabular-nums\", className)}\n      {...props}\n    >\n      {/* Baseline-aligned, so digits and separators sit on one line with the\n          text around them. */}\n      <span aria-hidden className=\"inline-flex items-baseline\">\n        {characters.map((entry, index) => {\n          const key = characters.length - index;\n          if (!entry.digit) {\n            return (\n              <span key={`s${key}-${entry.char}`} className=\"inline-block\">\n                {entry.char}\n              </span>\n            );\n          }\n          const digit = Number(entry.char);\n          return (\n            <span\n              key={`d${key}`}\n              // Clipped with `clip-path`, not `overflow: hidden`: an inline\n              // block with hidden overflow takes its baseline from its bottom\n              // edge, which lifts every digit above the text beside it.\n              className=\"relative inline-block h-[1.15em] w-[1ch] leading-[1.15em] [clip-path:inset(0)] animate-fade-in\"\n            >\n              {/* In flow but unseen: it gives the column its baseline. */}\n              <span className=\"invisible\">{entry.char}</span>\n              <span\n                className=\"absolute inset-x-0 top-0 flex flex-col transition-transform ease-standard motion-reduce:transition-none\"\n                style={{\n                  transform: `translateY(${-digit * 10}%)`,\n                  transitionDuration: `${duration}ms`,\n                }}\n              >\n                {DIGITS.map((d) => (\n                  <span key={d} className=\"block h-[1.15em] text-center\">\n                    {d}\n                  </span>\n                ))}\n              </span>\n            </span>\n          );\n        })}\n      </span>\n      <span className=\"sr-only\">{formatted}</span>\n    </span>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/number-flow",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "number flow",
+      "odometer",
+      "rolling digits",
+      "animated number",
+      "price counter"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "kbd",
+  "type": "registry:ui",
+  "title": "Kbd",
+  "description": "A keyboard key and a chord of keys, rendered as real kbd elements with a keycap edge. For shortcut hints in menus, tooltips and empty states.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "data-display"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/kbd/kbd.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/kbd/kbd.tsx",
+      "content": "import type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\n/**\n * A key, as printed on a keyboard.\n *\n * A real `<kbd>`, so a screen reader and a copy-paste both get the semantics. The\n * bottom border is heavier than the others, which is the whole trick: it reads as\n * a keycap at eleven pixels where a uniform outline reads as a tag.\n */\nexport function Kbd({\n  className,\n  unstyled,\n  ...props\n}: ComponentProps<\"kbd\"> & {\n  unstyled?: boolean;\n}) {\n  return (\n    <kbd\n      data-slot=\"kbd\"\n      className={cn(\n        unstyled\n          ? \"\"\n          : \"inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-sm border border-b-2 border-border bg-muted px-1 font-sans text-caption-2-medium text-muted-foreground [&_svg]:size-3\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\nexport interface KbdGroupProps extends ComponentProps<\"span\"> {\n  keys: readonly string[];\n  /**\n   * `keys` draws one keycap per key, for shortcuts listed in menus and prose.\n   * `pill` draws the chord as one rounded hint, for the end of a search trigger;\n   * it brightens with a `group` ancestor's hover.\n   */\n  variant?: \"keys\" | \"pill\";\n}\n\n/** A chord: keys pressed together, with the separator hidden from assistive tech. */\nexport function KbdGroup({ keys, variant = \"keys\", className, ...props }: KbdGroupProps) {\n  if (variant === \"pill\") {\n    return (\n      <kbd\n        data-slot=\"kbd-group\"\n        className={cn(\n          \"inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border border-border px-2 font-sans text-caption-2-medium text-muted-foreground group-hover:border-control-border-hover group-hover:text-foreground\",\n          className,\n        )}\n        {...props}\n      >\n        {keys.map((key, index) => (\n          <span key={`${key}-${index}`}>{key}</span>\n        ))}\n      </kbd>\n    );\n  }\n\n  return (\n    <span\n      data-slot=\"kbd-group\"\n      className={cn(\"inline-flex items-center gap-1\", className)}\n      {...props}\n    >\n      {keys.map((key, index) => (\n        <Kbd key={`${key}-${index}`}>{key}</Kbd>\n      ))}\n    </span>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/kbd",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "data-display",
+    "keywords": [
+      "kbd",
+      "keyboard",
+      "shortcut",
+      "hotkey",
+      "keycap"
+    ]
+  }
+}

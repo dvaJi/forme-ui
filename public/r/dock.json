@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dock",
+  "type": "registry:ui",
+  "title": "Dock",
+  "description": "A macOS-style row of icons that swell under the pointer on a spring, with their neighbours growing too. Labels show on hover and focus, open apps get a dot, and reduced motion keeps every icon at its resting size.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "navigation"
+  ],
+  "dependencies": [
+    "cn",
+    "motion"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/dock/dock.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/dock/dock.tsx",
+      "content": "\"use client\";\n\nimport { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from \"motion/react\";\nimport type { MotionValue } from \"motion/react\";\nimport { useRef } from \"react\";\nimport type { ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface DockItem {\n  label: string;\n  icon: ReactNode;\n  href?: string;\n  onClick?: () => void;\n  /** Draws the dot under the icon: the app that is open. */\n  active?: boolean;\n}\n\nexport interface DockProps {\n  items: readonly DockItem[];\n  /** Accessible name for the navigation. */\n  label: string;\n  /** Resting and magnified icon size in pixels. */\n  size?: number;\n  magnified?: number;\n  className?: string;\n}\n\n/**\n * A row of icons that swell under the pointer, the way a macOS dock does.\n *\n * Each icon measures its distance from the pointer and maps it to a size\n * through a spring, so the neighbours of the hovered icon grow too and the row\n * moves like one surface. The pointer position is a motion value, not React\n * state: hovering re-renders nothing. Keyboard focus lifts an icon and shows\n * its label, and reduced motion keeps every icon at rest size.\n */\nexport function Dock({ items, label, size = 44, magnified = 72, className }: DockProps) {\n  const pointer = useMotionValue(Number.POSITIVE_INFINITY);\n\n  return (\n    <nav aria-label={label} className={cn(\"flex justify-center\", className)}>\n      <ul\n        onPointerMove={(event) => event.pointerType === \"mouse\" && pointer.set(event.clientX)}\n        onPointerLeave={() => pointer.set(Number.POSITIVE_INFINITY)}\n        className=\"flex items-end gap-2.5 rounded-[1.75rem] border border-border bg-card/80 px-3 pt-3 pb-2.5 shadow-xl backdrop-blur-xl\"\n        style={{ height: size + 26 }}\n      >\n        {items.map((item) => (\n          <DockIcon\n            key={item.label}\n            item={item}\n            pointer={pointer}\n            size={size}\n            magnified={magnified}\n          />\n        ))}\n      </ul>\n    </nav>\n  );\n}\n\nfunction DockIcon({\n  item,\n  pointer,\n  size,\n  magnified,\n}: {\n  item: DockItem;\n  pointer: MotionValue<number>;\n  size: number;\n  magnified: number;\n}) {\n  const ref = useRef<HTMLElement>(null);\n  const reduce = useReducedMotion();\n\n  const distance = useTransform(pointer, (x) => {\n    const box = ref.current?.getBoundingClientRect();\n    return box ? x - box.left - box.width / 2 : Number.POSITIVE_INFINITY;\n  });\n  const target = useTransform(distance, [-size * 3, 0, size * 3], [size, magnified, size], {\n    clamp: true,\n  });\n  // Deliberately not a library preset: the width follows the pointer every\n  // frame, so the spring is nearly massless and only smooths the jitter.\n  const width = useSpring(target, { mass: 0.1, stiffness: 180, damping: 14 });\n\n  const className =\n    \"peer relative grid aspect-square cursor-pointer place-items-center rounded-2xl border border-border bg-card lit edge text-foreground outline-none transition-[translate] duration-fast focus-visible:-translate-y-2 focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-[45%]\";\n\n  const content = (\n    <>\n      {item.icon}\n      <span className=\"sr-only\">{item.label}</span>\n    </>\n  );\n\n  return (\n    <li className=\"group/dock relative flex flex-col items-center\">\n      <span\n        aria-hidden\n        className=\"pointer-events-none absolute -top-9 rounded-md floating px-2 py-1 text-caption-1-medium whitespace-nowrap text-popover-foreground opacity-0 transition-[opacity,translate] duration-fast group-hover/dock:-translate-y-1 group-hover/dock:opacity-100 group-has-[:focus-visible]/dock:-translate-y-1 group-has-[:focus-visible]/dock:opacity-100\"\n      >\n        {item.label}\n      </span>\n      {item.href ? (\n        <motion.a\n          ref={ref as React.Ref<HTMLAnchorElement>}\n          href={item.href}\n          aria-current={item.active ? \"page\" : undefined}\n          style={{ width: reduce ? size : width }}\n          className={className}\n        >\n          {content}\n        </motion.a>\n      ) : (\n        <motion.button\n          ref={ref as React.Ref<HTMLButtonElement>}\n          type=\"button\"\n          onClick={item.onClick}\n          aria-pressed={item.active}\n          style={{ width: reduce ? size : width }}\n          className={className}\n        >\n          {content}\n        </motion.button>\n      )}\n      <span\n        aria-hidden\n        className={cn(\"mt-1 size-1 rounded-full bg-foreground/70\", !item.active && \"invisible\")}\n      />\n    </li>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/dock",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "navigation",
+    "keywords": [
+      "dock",
+      "macos dock",
+      "magnification",
+      "app bar",
+      "floating navigation",
+      "toolbar"
+    ]
+  }
+}

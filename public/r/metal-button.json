@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "metal-button",
+  "type": "registry:ui",
+  "title": "Metal Button",
+  "description": "A button with a chrome rim whose reflections travel slowly round it, and a glint that crosses the face on hover. Plain CSS in a server component, still for reduced motion.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/metal-button/metal-button.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/metal-button/metal-button.tsx",
+      "content": "import type { ButtonHTMLAttributes } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport type MetalButtonVariant = \"chrome\" | \"primary\";\nexport type MetalButtonSize = \"medium\" | \"small\";\n\nexport interface MetalButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {\n  /** `chrome` is brushed metal throughout; `primary` sets the accent in a chrome rim. */\n  variant?: MetalButtonVariant;\n  size?: MetalButtonSize;\n  /** Seconds for the reflections to travel once round the rim. */\n  duration?: number;\n}\n\nconst faces = {\n  chrome: \"bg-metal-face text-foreground [text-shadow:0_1px_0_var(--metal-emboss)]\",\n  primary: \"bg-button-primary text-primary-foreground\",\n} satisfies Record<MetalButtonVariant, string>;\n\nconst sizes = {\n  medium: \"h-9 gap-1.5 px-4 text-body-medium [&_svg]:size-4\",\n  small: \"h-8 gap-1 px-3 text-body-medium [&_svg]:size-3.5\",\n} satisfies Record<MetalButtonSize, string>;\n\n/**\n * A button machined from metal, for the one action a page is built around.\n *\n * A chrome rim holds a brushed face. The rim's reflections travel slowly round\n * it — a conic gradient turned by the `shine` keyframes, the same angle the\n * shine border uses — and on hover a glint crosses the face. Hover lifts the\n * face and press sinks it, instantly, like any other control; only the light\n * moves. The rim is 3px, so the face's 6px corners and the rim's 9px ones stay\n * concentric.\n *\n * Plain CSS in a server component, built from the metal tokens in\n * foundation.css. Reduced motion holds the reflections still and drops the\n * glint.\n */\nexport function MetalButton({\n  variant = \"chrome\",\n  size = \"medium\",\n  duration = 8,\n  type = \"button\",\n  className,\n  style,\n  children,\n  ...props\n}: MetalButtonProps) {\n  return (\n    <button\n      data-slot=\"metal-button\"\n      type={type}\n      className={cn(\n        \"group/metal relative isolate inline-flex shrink-0 cursor-pointer rounded-[9px] p-[3px] select-none\",\n        \"animate-[shine_var(--metal-duration)_linear_infinite] bg-metal-bezel motion-reduce:animate-none\",\n        \"disabled:cursor-not-allowed disabled:opacity-40 disabled:[animation-play-state:paused]\",\n        className,\n      )}\n      style={{ ...style, [\"--metal-duration\" as string]: `${duration}s` }}\n      {...props}\n    >\n      <span\n        className={cn(\n          \"relative inline-flex w-full items-center justify-center overflow-hidden rounded-md whitespace-nowrap\",\n          faces[variant],\n          sizes[size],\n        )}\n      >\n        {/* The glint crosses on hover and is gone, not rewound, on leave. */}\n        <span\n          aria-hidden\n          className=\"pointer-events-none absolute inset-0 -translate-x-full bg-[linear-gradient(105deg,transparent_30%,var(--metal-sheen)_50%,transparent_70%)] group-hover/metal:translate-x-full group-hover/metal:transition-[translate] group-hover/metal:duration-data group-hover/metal:ease-standard group-disabled/metal:hidden motion-reduce:hidden\"\n        />\n        <span className=\"relative inline-flex items-center gap-[inherit]\">{children}</span>\n      </span>\n    </button>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/metal-button",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "metal button",
+      "chrome",
+      "shiny button",
+      "metallic",
+      "cta",
+      "liquid metal"
+    ]
+  }
+}

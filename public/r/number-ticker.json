@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "number-ticker",
+  "type": "registry:ui",
+  "title": "Number Ticker",
+  "description": "A number that counts up when it scrolls into view and counts between values when it changes, formatted with Intl. Screen readers hear the final value once, and reduced motion skips the count.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/number-ticker/number-ticker.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/number-ticker/number-ticker.tsx",
+      "content": "\"use client\";\n\nimport { useEffect, useMemo, useRef, useState } from \"react\";\nimport type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface NumberTickerProps extends Omit<ComponentProps<\"span\">, \"children\"> {\n  value: number;\n  /** Where the first count starts. Later changes count from the previous value. */\n  from?: number;\n  /** Milliseconds. Long enough to be read as counting, short enough not to wait for. */\n  duration?: number;\n  format?: Intl.NumberFormatOptions;\n  locale?: Intl.LocalesArgument;\n}\n\n/**\n * A number that counts to its value the first time it scrolls into view, and\n * from its old value to its new one on every change after that.\n *\n * Motion with a job: a figure that moves draws the eye to the one number on the\n * screen that just changed. The animated digits are hidden from assistive\n * technology and the final value is rendered for it once, so a screen reader\n * never hears thirty intermediate numbers. Reduced motion skips straight to the\n * value. Plain `requestAnimationFrame`, no animation library.\n */\nexport function NumberTicker({\n  value,\n  from = 0,\n  duration = 1200,\n  format,\n  locale = \"en-US\",\n  className,\n  ...props\n}: NumberTickerProps) {\n  const formatter = useMemo(() => new Intl.NumberFormat(locale, format), [locale, format]);\n  const ref = useRef<HTMLSpanElement>(null);\n  const shown = useRef(from);\n  const [display, setDisplay] = useState(from);\n  const [visible, setVisible] = useState(false);\n\n  useEffect(() => {\n    const node = ref.current;\n    if (!node) return;\n    const observer = new IntersectionObserver(\n      ([entry]) => {\n        if (entry?.isIntersecting) {\n          setVisible(true);\n          observer.disconnect();\n        }\n      },\n      { threshold: 0.4 },\n    );\n    observer.observe(node);\n    return () => observer.disconnect();\n  }, []);\n\n  useEffect(() => {\n    if (!visible) return;\n    const start = shown.current;\n    if (start === value || window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches) {\n      shown.current = value;\n      setDisplay(value);\n      return;\n    }\n\n    let frame = 0;\n    const began = performance.now();\n    const tick = (now: number) => {\n      const t = Math.min(1, (now - began) / duration);\n      // easeOutExpo: fast through the digits that do not matter, slow on the\n      // ones that do.\n      const eased = t === 1 ? 1 : 1 - 2 ** (-10 * t);\n      const next = start + (value - start) * eased;\n      shown.current = next;\n      setDisplay(next);\n      if (t < 1) frame = requestAnimationFrame(tick);\n    };\n    frame = requestAnimationFrame(tick);\n    return () => cancelAnimationFrame(frame);\n  }, [value, visible, duration]);\n\n  // Intermediate frames keep the final value's precision, so \"$12,426.50\" does\n  // not flicker between one and two decimals on the way there. A percent is\n  // formatted from a fraction, so it needs two more digits than it shows.\n  const decimals =\n    (format?.maximumFractionDigits ?? (Number.isInteger(value) ? 0 : 2)) +\n    (format?.style === \"percent\" ? 2 : 0);\n  const rounded = Number(display.toFixed(decimals));\n\n  return (\n    <span\n      ref={ref}\n      data-slot=\"number-ticker\"\n      className={cn(\"inline-block tabular-nums\", className)}\n      {...props}\n    >\n      <span aria-hidden>{formatter.format(rounded)}</span>\n      <span className=\"sr-only\">{formatter.format(value)}</span>\n    </span>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/number-ticker",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "number ticker",
+      "count up",
+      "animated number",
+      "counter",
+      "kpi animation"
+    ]
+  }
+}

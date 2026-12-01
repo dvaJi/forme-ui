@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sortable-list",
+  "type": "registry:ui",
+  "title": "Sortable List",
+  "description": "A list you reorder by dragging a handle, or with the arrow keys once the handle has focus. The other rows move aside on a spring, the rest of each row stays free for text and links, and every keyboard move is announced with its new position.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn",
+    "motion"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/sortable-list/sortable-list.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/sortable-list/sortable-list.tsx",
+      "content": "\"use client\";\n\nimport { MotionConfig, Reorder, useDragControls } from \"motion/react\";\nimport { useState } from \"react\";\nimport type { KeyboardEvent, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\nimport { spring } from \"../lib/motion\";\n\nexport interface SortableListProps<Item> {\n  items: readonly Item[];\n  onReorder: (items: Item[]) => void;\n  getId: (item: Item) => string;\n  /** A short name for an item, used in the announcements: \"Moved Design review to position 2\". */\n  getLabel: (item: Item) => string;\n  renderItem: (item: Item) => ReactNode;\n  /** Accessible name for the list. */\n  label: string;\n  className?: string;\n}\n\n/**\n * A list you reorder by dragging a handle — or, with the handle focused, with\n * the arrow keys.\n *\n * Dragging starts only from the handle, so the rest of a row stays free for\n * text selection, links and buttons, and a touch scroll that happens to start on\n * a row still scrolls. The rows around the dragged one move aside on a spring,\n * and each keyboard move is announced with the item's new position.\n */\nexport function SortableList<Item>({\n  items,\n  onReorder,\n  getId,\n  getLabel,\n  renderItem,\n  label,\n  className,\n}: SortableListProps<Item>) {\n  const [announcement, setAnnouncement] = useState(\"\");\n\n  function move(from: number, to: number) {\n    if (to < 0 || to >= items.length) return;\n    const next = [...items];\n    const [moved] = next.splice(from, 1);\n    if (moved === undefined) return;\n    next.splice(to, 0, moved);\n    onReorder(next);\n    setAnnouncement(`Moved ${getLabel(moved)} to position ${to + 1} of ${items.length}.`);\n  }\n\n  return (\n    <MotionConfig reducedMotion=\"user\">\n      <Reorder.Group\n        axis=\"y\"\n        values={items as Item[]}\n        onReorder={onReorder}\n        aria-label={label}\n        data-slot=\"sortable-list\"\n        className={cn(\"flex flex-col gap-1.5\", className)}\n      >\n        {items.map((item, index) => (\n          <Row\n            key={getId(item)}\n            item={item}\n            label={getLabel(item)}\n            position={index}\n            count={items.length}\n            onMove={(delta) => move(index, index + delta)}\n          >\n            {renderItem(item)}\n          </Row>\n        ))}\n      </Reorder.Group>\n      <p aria-live=\"assertive\" className=\"sr-only\">\n        {announcement}\n      </p>\n    </MotionConfig>\n  );\n}\n\nfunction Row<Item>({\n  item,\n  label,\n  position,\n  count,\n  onMove,\n  children,\n}: {\n  item: Item;\n  label: string;\n  position: number;\n  count: number;\n  onMove: (delta: number) => void;\n  children: ReactNode;\n}) {\n  const controls = useDragControls();\n\n  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {\n    const delta = event.key === \"ArrowUp\" ? -1 : event.key === \"ArrowDown\" ? 1 : 0;\n    if (!delta) return;\n    event.preventDefault();\n    onMove(delta);\n    // The row remounts in its new place; keep the handle focused through it.\n    const handle = event.currentTarget;\n    requestAnimationFrame(() => handle.focus());\n  }\n\n  return (\n    <Reorder.Item\n      value={item}\n      dragListener={false}\n      dragControls={controls}\n      transition={spring.gentle}\n      whileDrag={{ scale: 1.02, zIndex: 10 }}\n      className=\"relative flex items-center gap-2 rounded-2xl border border-border bg-card lit edge p-2\"\n    >\n      <button\n        type=\"button\"\n        aria-label={`Reorder ${label}, position ${position + 1} of ${count}. Use the up and down arrow keys.`}\n        onPointerDown={(event) => controls.start(event)}\n        onKeyDown={onKeyDown}\n        className=\"grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-text-tertiary hover:bg-accent hover:text-muted-foreground active:cursor-grabbing\"\n      >\n        <svg viewBox=\"0 0 16 16\" aria-hidden className=\"size-4\" fill=\"currentColor\">\n          <circle cx=\"6\" cy=\"4\" r=\"1.1\" />\n          <circle cx=\"10\" cy=\"4\" r=\"1.1\" />\n          <circle cx=\"6\" cy=\"8\" r=\"1.1\" />\n          <circle cx=\"10\" cy=\"8\" r=\"1.1\" />\n          <circle cx=\"6\" cy=\"12\" r=\"1.1\" />\n          <circle cx=\"10\" cy=\"12\" r=\"1.1\" />\n        </svg>\n      </button>\n      <div className=\"min-w-0 flex-1\">{children}</div>\n    </Reorder.Item>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    },
+    {
+      "path": "registry/lib/motion.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/motion.ts",
+      "content": "/**\n * Motion presets. Every Forme component that animates uses these, so motion\n * across the whole library feels like one hand made it.\n *\n * Nothing is imported here on purpose: these are plain values, so the shared\n * timing costs no bundle and installs no animation runtime.\n */\n// These mirror the `--ease-*` and `--duration-*` tokens in foundation.css, so a\n// Motion animation and a CSS transition on the same page move with one curve.\nexport const ease = {\n  /** Default for state changes: a strong ease-out. `--ease-standard`. */\n  standard: [0.22, 1, 0.36, 1],\n  /** For something entering. `--ease-entrance`. */\n  entrance: [0.22, 1, 0.36, 1],\n  /** For something leaving, always at `fast`: it accelerates away. `--ease-exit`. */\n  exit: [0.4, 0, 1, 1],\n  /** For a dialog or drawer. `--ease-modal`. */\n  modal: [0.32, 0.72, 0, 1],\n} as const;\n\nexport const duration = {\n  instant: 0,\n  /** Menus, popovers, tooltips, every exit. */\n  fast: 0.15,\n  /** Toasts, a switch thumb, a checkbox tick. */\n  standard: 0.2,\n  /** Dialogs and drawers. */\n  modal: 0.3,\n  /** Content entering a page. */\n  enter: 0.34,\n  /** Charts drawing, bars and meters growing. */\n  slow: 0.4,\n} as const;\n\nexport const spring = {\n  /** Presses, toggles, small movement. */\n  snappy: { type: \"spring\", stiffness: 420, damping: 34, mass: 0.7 },\n  /** Panels and layout that should settle rather than snap. */\n  gentle: { type: \"spring\", stiffness: 220, damping: 26, mass: 0.9 },\n} as const;\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/sortable-list",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "sortable list",
+      "drag and drop",
+      "reorder",
+      "dnd",
+      "priorities",
+      "kanban"
+    ]
+  }
+}

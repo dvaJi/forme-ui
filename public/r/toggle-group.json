@@ -1,0 +1,47 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toggle-group",
+  "type": "registry:ui",
+  "title": "Toggle group",
+  "description": "A row of toggles that share a value, or several. One control rather than a row of separate buttons: the selected one is filled and its neighbours stay quiet, and it works for icon-only formatting bars and for labelled density switches alike.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "inputs"
+  ],
+  "dependencies": [
+    "@base-ui/react",
+    "cn",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/toggle-group/toggle-group.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/toggle-group/toggle-group.tsx",
+      "content": "import { ToggleGroup as ToggleGroupPrimitive } from \"@base-ui/react/toggle-group\";\nimport { Toggle as TogglePrimitive } from \"@base-ui/react/toggle\";\nimport type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport type ToggleGroupProps = ComponentProps<typeof ToggleGroupPrimitive>;\n\n/**\n * A group of toggles that share a value, or several.\n *\n * The `toggle` variant is what makes the group read as one control rather than as\n * a row of separate buttons: the gap is the divider, and the selected one is\n * filled while its neighbours stay quiet.\n */\nexport function ToggleGroup({\n  className,\n  toggle,\n  ...props\n}: ToggleGroupProps & { toggle?: \"default\" | \"outline\" }) {\n  return (\n    <ToggleGroupPrimitive\n      data-slot=\"toggle-group\"\n      data-toggle={toggle ?? \"default\"}\n      className={cn(\"inline-flex items-center gap-0.5\", toggle === \"outline\" && \"gap-1\", className)}\n      {...props}\n    />\n  );\n}\n\nexport interface ToggleProps extends ComponentProps<typeof TogglePrimitive> {\n  /** Render destructive: for a toggle that turns something off on purpose. */\n  destructive?: boolean;\n}\n\nexport function Toggle({ className, destructive, ...props }: ToggleProps) {\n  return (\n    <TogglePrimitive\n      data-slot=\"toggle\"\n      className={cn(\n        \"inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-body-2-medium\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring\",\n        \"disabled:pointer-events-none disabled:opacity-50\",\n        destructive\n          ? \"text-muted-foreground hover:text-destructive data-[pressed]:bg-destructive/10 data-[pressed]:text-destructive\"\n          : \"text-muted-foreground hover:bg-accent hover:text-foreground data-[pressed]:bg-foreground/[0.06] data-[pressed]:text-foreground\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/toggle-group",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "inputs",
+    "keywords": [
+      "toggle group",
+      "toggle",
+      "toolbar",
+      "segmented",
+      "multi select",
+      "shadcn toggle-group"
+    ]
+  }
+}

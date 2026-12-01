@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "donut-chart",
+  "type": "registry:ui",
+  "title": "Donut Chart",
+  "description": "Part of a whole as a ring with the total in the centre. The legend is a list of buttons with values and percentages, and hovering or tabbing through it lifts the slice and shows its value in the middle.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "data-display"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/donut-chart/donut-chart.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/donut-chart/donut-chart.tsx",
+      "content": "\"use client\";\n\nimport { useId, useState } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface DonutSlice {\n  label: string;\n  value: number;\n}\n\nexport interface DonutChartProps {\n  /** Five slices or fewer reads best; fold the tail into \"Other\". */\n  data: readonly DonutSlice[];\n  label: string;\n  /** What the centre says about the total: \"Visitors\", \"Spend\". */\n  totalLabel?: string;\n  formatValue?: (value: number) => string;\n  /** The ring's outer diameter in pixels. */\n  size?: number;\n  className?: string;\n}\n\nconst percent = new Intl.NumberFormat(\"en-US\", { style: \"percent\", maximumFractionDigits: 1 });\n\n/**\n * Part of a whole, as a ring with the total in the middle.\n *\n * Slices are separated by a 2px gap in the surface colour rather than an\n * outline, and the legend is the interactive part: each row is a button, so\n * hovering or tabbing through it lifts its slice and puts that slice's value in\n * the centre. The legend carries the values in text too, so nothing is ever\n * colour alone.\n */\nexport function DonutChart({\n  data,\n  label,\n  totalLabel = \"Total\",\n  formatValue = (value) => value.toLocaleString(\"en-US\"),\n  size = 168,\n  className,\n}: DonutChartProps) {\n  const [active, setActive] = useState<number | null>(null);\n  const total = data.reduce((sum, slice) => sum + slice.value, 0) || 1;\n  const outer = size / 2;\n  const inner = outer * 0.7;\n  const maskId = useId();\n\n  // Each slice starts where the ones before it end.\n  const arcs = data.map((slice, i) => {\n    const before = data.slice(0, i).reduce((sum, entry) => sum + entry.value, 0);\n    const start = -Math.PI / 2 + (before / total) * Math.PI * 2;\n    return { start, end: start + (slice.value / total) * Math.PI * 2 };\n  });\n\n  const current = active === null ? null : data[active];\n\n  return (\n    <figure\n      data-slot=\"donut-chart\"\n      aria-label={label}\n      className={cn(\"flex flex-wrap items-center gap-6\", className)}\n    >\n      <div className=\"relative shrink-0\" style={{ width: size, height: size }}>\n        <svg width={size} height={size} aria-hidden className=\"block\">\n          {/* The slices sweep in clockwise from twelve o'clock on first paint: a\n              ring stroke in the mask draws itself, revealing what is under it.\n              The slices stay whole paths, so hover and focus are untouched. */}\n          <mask id={maskId}>\n            <circle\n              cx={outer}\n              cy={outer}\n              r={(outer + inner) / 2}\n              fill=\"none\"\n              stroke=\"white\"\n              strokeWidth={outer - inner + outer * 0.1}\n              pathLength={1}\n              strokeDasharray={1}\n              transform={`rotate(-90 ${outer} ${outer})`}\n              className=\"animate-[draw_var(--duration-data)_var(--ease-standard)_both]\"\n            />\n          </mask>\n          <g mask={`url(#${maskId})`}>\n            {arcs.map((arc, i) => (\n              <path\n                key={data[i]?.label}\n                d={ring(outer, outer, outer, inner, arc.start, arc.end)}\n                fill={`var(--chart-${i + 1})`}\n                className=\"stroke-card transition-[opacity,transform] duration-fast\"\n                strokeWidth={2}\n                opacity={active !== null && active !== i ? 0.35 : 1}\n                style={{\n                  transformOrigin: \"center\",\n                  transform: active === i ? \"scale(1.03)\" : undefined,\n                }}\n                onPointerEnter={() => setActive(i)}\n                onPointerLeave={() => setActive(null)}\n              />\n            ))}\n          </g>\n        </svg>\n        <div className=\"pointer-events-none absolute inset-0 grid place-content-center text-center\">\n          <p className=\"text-caption-1-regular text-muted-foreground\">\n            {current ? current.label : totalLabel}\n          </p>\n          <p className=\"text-title-1-semibold tracking-[-0.02em]\">\n            {formatValue(current ? current.value : total)}\n          </p>\n        </div>\n      </div>\n\n      <ul className=\"flex min-w-40 flex-1 flex-col gap-0.5\">\n        {data.map((slice, i) => (\n          <li key={slice.label}>\n            <button\n              type=\"button\"\n              onPointerEnter={() => setActive(i)}\n              onPointerLeave={() => setActive(null)}\n              onFocus={() => setActive(i)}\n              onBlur={() => setActive(null)}\n              className={cn(\n                \"flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start\",\n                active === i && \"bg-accent\",\n              )}\n            >\n              <span\n                aria-hidden\n                className=\"size-2.5 shrink-0 rounded-sm\"\n                style={{ background: `var(--chart-${i + 1})` }}\n              />\n              <span className=\"min-w-0 flex-1 truncate text-body-2-regular text-foreground\">\n                {slice.label}\n              </span>\n              <span className=\"text-body-2-medium tabular-nums text-foreground\">\n                {formatValue(slice.value)}\n              </span>\n              <span className=\"w-12 text-end text-caption-1-regular tabular-nums text-muted-foreground\">\n                {percent.format(slice.value / total)}\n              </span>\n            </button>\n          </li>\n        ))}\n      </ul>\n    </figure>\n  );\n}\n\n/** An annular sector. A full circle is drawn as two halves, which SVG arcs need. */\nfunction ring(cx: number, cy: number, r: number, ri: number, start: number, end: number): string {\n  if (end - start >= Math.PI * 2 - 1e-6) {\n    const mid = start + Math.PI;\n    return `${ring(cx, cy, r, ri, start, mid)}${ring(cx, cy, r, ri, mid, end)}`;\n  }\n  const large = end - start > Math.PI ? 1 : 0;\n  const point = (radius: number, a: number) =>\n    `${cx + radius * Math.cos(a)},${cy + radius * Math.sin(a)}`;\n  return `M${point(r, start)}A${r},${r} 0 ${large} 1 ${point(r, end)}L${point(ri, end)}A${ri},${ri} 0 ${large} 0 ${point(ri, start)}Z`;\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/donut-chart",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "data-display",
+    "keywords": [
+      "donut chart",
+      "pie chart",
+      "ring chart",
+      "breakdown",
+      "share",
+      "chart"
+    ]
+  }
+}

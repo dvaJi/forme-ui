@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "empty-state",
+  "type": "registry:ui",
+  "title": "Empty State",
+  "description": "What a list, table or page shows before it has anything in it: a stacked icon, a title, one sentence and the next action. So an empty screen reads as a start rather than an error.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "feedback"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/empty-state/empty-state.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/empty-state/empty-state.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface EmptyStateProps extends Omit<ComponentProps<\"div\">, \"title\"> {\n  icon?: ReactNode;\n  title: ReactNode;\n  description?: ReactNode;\n  /** The one thing to do next. An empty state without one is a dead end. */\n  action?: ReactNode;\n}\n\n/**\n * What a list, a table or a page says when it has nothing in it yet.\n *\n * The icon sits on a small stack of offset tiles rather than alone: a lone icon in\n * a blank area reads as an error, while a stack reads as \"things will go here\".\n */\nexport function EmptyState({\n  icon,\n  title,\n  description,\n  action,\n  className,\n  children,\n  ...props\n}: EmptyStateProps) {\n  return (\n    <div\n      data-slot=\"empty-state\"\n      className={cn(\n        \"flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-12 text-center\",\n        className,\n      )}\n      {...props}\n    >\n      {icon ? (\n        <div aria-hidden className=\"relative mb-5 size-12\">\n          <span className=\"absolute inset-0 -rotate-12 rounded-xl border border-border bg-muted\" />\n          <span className=\"absolute inset-0 rotate-6 rounded-xl border border-border bg-surface\" />\n          <span className=\"absolute inset-0 grid place-items-center rounded-xl border border-border bg-card text-muted-foreground shadow-sm [&_svg]:size-5\">\n            {icon}\n          </span>\n        </div>\n      ) : null}\n      <p className=\"text-title-2-semibold text-foreground\">{title}</p>\n      {description ? (\n        <p className=\"mt-1.5 max-w-sm text-body-2-regular text-muted-foreground\">{description}</p>\n      ) : null}\n      {action ? <div className=\"mt-5 flex flex-wrap justify-center gap-2\">{action}</div> : null}\n      {children}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/empty-state",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "feedback",
+    "keywords": [
+      "empty state",
+      "blank slate",
+      "zero state",
+      "no results",
+      "onboarding"
+    ]
+  }
+}

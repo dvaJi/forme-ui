@@ -1,0 +1,52 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "popover",
+  "type": "registry:ui",
+  "title": "Popover",
+  "description": "A small surface anchored to a trigger, with a title and a description that Base UI wires into the accessibility tree so the popover is announced with a name. Collision-aware placement, portalled so it escapes overflow, and a Close part for the explicit way out.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "overlays"
+  ],
+  "dependencies": [
+    "@base-ui/react",
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/popover/popover.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/popover/popover.tsx",
+      "content": "import { Popover as PopoverPrimitive } from \"@base-ui/react/popover\";\nimport type { ComponentProps } from \"react\";\n\nimport { renderAsChild } from \"../lib/as-child\";\nimport { cn } from \"../lib/cn\";\n\nexport type PopoverRootProps = ComponentProps<typeof PopoverPrimitive.Root>;\n\nexport function Popover({ ...props }: PopoverRootProps) {\n  return <PopoverPrimitive.Root {...props} />;\n}\n\nexport interface PopoverTriggerProps extends ComponentProps<typeof PopoverPrimitive.Trigger> {\n  /** Render as the single child element instead of a `<button>`, keeping the trigger behaviour. */\n  asChild?: boolean;\n}\n\nexport function PopoverTrigger({ className, asChild, children, ...props }: PopoverTriggerProps) {\n  return (\n    <PopoverPrimitive.Trigger\n      data-slot=\"popover-trigger\"\n      className={cn(\"inline-flex\", className)}\n      {...renderAsChild(asChild, children)}\n      {...props}\n    >\n      {children}\n    </PopoverPrimitive.Trigger>\n  );\n}\n\nexport interface PopoverContentProps\n  extends\n    ComponentProps<typeof PopoverPrimitive.Popup>,\n    Pick<ComponentProps<typeof PopoverPrimitive.Positioner>, \"side\" | \"sideOffset\" | \"align\"> {}\n\n/**\n * The popover surface.\n *\n * The `Title` and `Description` are separate parts rather than a heading and a\n * paragraph, which is what makes the popover announced as a dialog with a name —\n * the one thing a hand-rolled popover never gets right.\n */\nexport function PopoverContent({\n  className,\n  children,\n  side = \"bottom\",\n  sideOffset = 6,\n  align = \"start\",\n  ...props\n}: PopoverContentProps) {\n  return (\n    <PopoverPrimitive.Portal>\n      <PopoverPrimitive.Positioner\n        side={side}\n        sideOffset={sideOffset}\n        align={align}\n        className=\"z-50\"\n      >\n        <PopoverPrimitive.Popup\n          data-slot=\"popover-content\"\n          className={cn(\n            \"z-50 w-72 origin-(--transform-origin) rounded-xl floating p-4 text-popover-foreground\",\n            \"transition-[opacity,scale,filter] duration-fast ease-entrance data-[ending-style]:ease-exit data-[ending-style]:scale-96 data-[ending-style]:opacity-0 data-[ending-style]:blur-[3px] data-[starting-style]:scale-96 data-[starting-style]:opacity-0 data-[starting-style]:blur-[3px]\",\n            className,\n          )}\n          {...props}\n        >\n          {children}\n        </PopoverPrimitive.Popup>\n      </PopoverPrimitive.Positioner>\n    </PopoverPrimitive.Portal>\n  );\n}\n\nexport function PopoverTitle({\n  className,\n  ...props\n}: ComponentProps<typeof PopoverPrimitive.Title>) {\n  return (\n    <PopoverPrimitive.Title\n      data-slot=\"popover-title\"\n      className={cn(\"text-body-medium text-foreground\", className)}\n      {...props}\n    />\n  );\n}\n\nexport function PopoverDescription({\n  className,\n  ...props\n}: ComponentProps<typeof PopoverPrimitive.Description>) {\n  return (\n    <PopoverPrimitive.Description\n      data-slot=\"popover-description\"\n      className={cn(\"mt-1.5 text-body-2-regular text-muted-foreground\", className)}\n      {...props}\n    />\n  );\n}\n\nexport function PopoverClose({\n  className,\n  ...props\n}: ComponentProps<typeof PopoverPrimitive.Close>) {\n  return (\n    <PopoverPrimitive.Close\n      data-slot=\"popover-close\"\n      className={cn(\"text-body-2-regular text-brand underline-offset-2 hover:underline\", className)}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/as-child.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/as-child.ts",
+      "content": "/**\n * Turning Forme's `asChild` into Base UI's `render`.\n *\n * Forme's public API is `asChild`, which is the shadcn convention: someone\n * copying a component into a project that already uses shadcn already knows it,\n * and changing it would mean relearning every trigger in every block.\n *\n * Base UI calls the same thing `render`, and the difference is that `render` also\n * accepts a function. `asChild` cannot, because the shadcn contract is \"the one\n * child element\", and a function is not an element.\n *\n * So this is a one-way adapter in a shared file rather than three copies of the\n * same conditional. Two reasons it is worth a file:\n *\n * - The check is the interesting part. `render` given `undefined` silently\n *   renders the component's own element; given a fragment or a string it merges\n *   props onto something that cannot take them. Returning `undefined` for the\n *   non-element cases turns a subtle runtime failure into the component behaving\n *   as if `asChild` were not set.\n * - When the primitives change, this is the one place to change. Three copies\n *   drift.\n */\nimport type { ReactElement, ReactNode } from \"react\";\n\n/**\n * A single element `render` can merge its props onto.\n *\n * `React.isValidElement` is the test, spelled out here rather than imported: it\n * rejects strings, numbers, arrays and fragments, all of which are things a\n * caller might plausibly pass and none of which can receive a ref or an event\n * handler.\n */\nexport function asChildElement(\n  child: ReactNode,\n): ReactElement<Record<string, unknown>> | undefined {\n  if (child === null || child === undefined || typeof child !== \"object\") return undefined;\n\n  // `$$typeof` is React's element brand. Checking it directly rather than via\n  // `React.isValidElement` keeps this file free of a React runtime import, which\n  // matters because it ships to every consumer's project as part of every\n  // install that uses `asChild`.\n  if (!(\"$$typeof\" in child) || typeof (child as { type?: unknown }).type !== \"function\") {\n    // A fragment has `type` as a symbol, and an intrinsic element has it as a\n    // string. Both are handled by the check above falling through; this branch\n    // exists only to document that they are deliberately not supported.\n    return undefined;\n  }\n\n  return child as ReactElement<Record<string, unknown>>;\n}\n\n/**\n * The pair a component needs to spread.\n *\n * Spread both onto the primitive:\n *\n * ```tsx\n * <DialogTrigger {...renderAsChild(asChild, children)} />\n * ```\n */\nexport function renderAsChild(\n  asChild: boolean | undefined,\n  children: ReactNode,\n): { render?: ReactElement<Record<string, unknown>> } {\n  if (!asChild) return {};\n  const element = asChildElement(children);\n  // `asChild` with no element to merge onto is a mistake at the call site. The\n  // primitive then renders its own element, which looks correct until someone\n  // clicks it and nothing happens.\n  return element ? { render: element } : {};\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/popover",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "overlays",
+    "keywords": [
+      "popover",
+      "floating panel",
+      "anchored",
+      "tooltip",
+      "overlay",
+      "shadcn popover"
+    ]
+  }
+}

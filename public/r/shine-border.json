@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "shine-border",
+  "type": "registry:ui",
+  "title": "Shine Border",
+  "description": "A border with light running around it, for the one card or call to action that should be found first. A meteor of light with a fading tail, in any shape, pill included. Pure CSS in a server component, and it holds still for reduced motion.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shine-border/shine-border.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/shine-border/shine-border.tsx",
+      "content": "import type { ComponentProps, CSSProperties } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface ShineBorderProps extends Omit<ComponentProps<\"div\">, \"color\"> {\n  /** Seconds for one lap of the beam. */\n  duration?: number;\n  /** The border's thickness in pixels. */\n  borderWidth?: number;\n  /** The beam's colour, as a token: `var(--primary)`, `var(--chart-3)`. */\n  color?: string;\n  /** Classes for the inner surface, where the content sits. */\n  innerClassName?: string;\n}\n\n/**\n * A border with a beam running around it, for the one thing on the page that\n * should be found first: the recommended plan, the primary call to action.\n *\n * The ring is the wrapper's own background showing through its padding: a\n * hairline at rest, with a conic gradient over it whose bright head trails a\n * long fade, like a meteor. The beam turns by animating the gradient's start\n * angle (the `shine` keyframes in foundation.css), so it follows any shape, a pill\n * included, and ships no JavaScript. Reduced motion holds the beam still.\n */\nexport function ShineBorder({\n  duration = 4,\n  borderWidth = 2,\n  color = \"var(--primary)\",\n  className,\n  innerClassName,\n  children,\n  style,\n  ...props\n}: ShineBorderProps) {\n  return (\n    <div\n      data-slot=\"shine-border\"\n      className={cn(\"relative isolate rounded-xl bg-border p-(--shine-width)\", className)}\n      style={\n        {\n          ...style,\n          \"--shine-width\": `${borderWidth}px`,\n          \"--shine-color\": color,\n          \"--shine-duration\": `${duration}s`,\n        } as CSSProperties\n      }\n      {...props}\n    >\n      <span\n        aria-hidden\n        className=\"absolute inset-0 -z-10 animate-[shine_var(--shine-duration)_linear_infinite] rounded-[inherit] bg-[conic-gradient(from_var(--shine-angle),transparent_0%,transparent_60%,var(--shine-color)_100%)] motion-reduce:animate-none\"\n      />\n      <div\n        className={cn(\n          \"relative h-full rounded-[max(0px,calc(var(--radius-3xl)-var(--shine-width)))] bg-card text-card-foreground\",\n          innerClassName,\n        )}\n      >\n        {children}\n      </div>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/shine-border",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "shine border",
+      "animated border",
+      "border beam",
+      "glow border",
+      "pricing card"
+    ]
+  }
+}

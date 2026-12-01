@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "steps",
+  "type": "registry:ui",
+  "title": "Steps",
+  "description": "Progress through a fixed sequence, horizontal or vertical, with complete, current and upcoming states and a connector that fills as you go. Collapses to vertical on narrow screens.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "navigation"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/steps/steps.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/steps/steps.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface Step {\n  title: ReactNode;\n  description?: ReactNode;\n}\n\nexport interface StepsProps extends ComponentProps<\"ol\"> {\n  steps: readonly Step[];\n  /** Zero-based index of the step in progress. Earlier steps render complete. */\n  current: number;\n  orientation?: \"horizontal\" | \"vertical\";\n}\n\n/**\n * Progress through a fixed sequence: onboarding, checkout, a setup wizard.\n *\n * An ordered list, with `aria-current=\"step\"` on the active item and the state of\n * the others spelled out in visually hidden text. The connector between two steps\n * fills when the first of them is done, so the line reads as distance covered.\n *\n * Horizontal collapses to vertical below `sm`: four titles side by side at 360px\n * leaves each one a word wide.\n */\nexport function Steps({\n  steps,\n  current,\n  orientation = \"horizontal\",\n  className,\n  ...props\n}: StepsProps) {\n  const horizontal = orientation === \"horizontal\";\n\n  return (\n    <ol\n      data-slot=\"steps\"\n      className={cn(\n        \"flex flex-col gap-0\",\n        horizontal && \"sm:flex-row sm:items-start sm:gap-3\",\n        className,\n      )}\n      {...props}\n    >\n      {steps.map((step, index) => {\n        const state = index < current ? \"complete\" : index === current ? \"current\" : \"upcoming\";\n        const last = index === steps.length - 1;\n\n        return (\n          <li\n            key={index}\n            aria-current={state === \"current\" ? \"step\" : undefined}\n            data-state={state}\n            className={cn(\"group relative flex gap-3\", horizontal && \"sm:flex-1 sm:flex-col\")}\n          >\n            <div className={cn(\"flex flex-col items-center\", horizontal && \"sm:flex-row\")}>\n              <span\n                className={cn(\n                  \"relative z-10 grid size-7 shrink-0 place-items-center rounded-full border text-caption-1-semibold tabular-nums\",\n                  state === \"complete\" && \"border-primary bg-primary text-primary-foreground\",\n                  state === \"current\" &&\n                    \"border-primary bg-background text-brand ring-4 ring-brand-subtle\",\n                  state === \"upcoming\" &&\n                    \"border-control-border bg-background text-muted-foreground\",\n                )}\n              >\n                {state === \"complete\" ? (\n                  <svg viewBox=\"0 0 16 16\" aria-hidden className=\"size-3.5\">\n                    {/* Draws itself when the step completes, like a checkbox tick. */}\n                    <path\n                      d=\"m3.5 8.5 3 3 6-7\"\n                      pathLength={1}\n                      strokeDasharray={1}\n                      className=\"animate-draw\"\n                      fill=\"none\"\n                      stroke=\"currentColor\"\n                      strokeWidth=\"2\"\n                      strokeLinecap=\"round\"\n                      strokeLinejoin=\"round\"\n                    />\n                  </svg>\n                ) : (\n                  index + 1\n                )}\n              </span>\n              {!last ? (\n                <span\n                  aria-hidden\n                  className={cn(\n                    \"relative my-1 min-h-6 w-px flex-1 overflow-hidden bg-border\",\n                    horizontal && \"sm:mx-2 sm:my-0 sm:h-px sm:min-h-0 sm:w-auto\",\n                  )}\n                >\n                  {/* The fill travels from this step towards the next when it\n                      completes, so the line shows distance covered. A scale, so\n                      it is composited; CSS, so it needs no client boundary. */}\n                  <span\n                    className={cn(\n                      \"absolute inset-0 origin-top bg-primary transition-transform duration-enter ease-draw\",\n                      horizontal && \"sm:origin-left sm:rtl:origin-right\",\n                      state === \"complete\"\n                        ? \"scale-100\"\n                        : cn(\"scale-y-0\", horizontal && \"sm:scale-x-0 sm:scale-y-100\"),\n                    )}\n                  />\n                </span>\n              ) : null}\n            </div>\n            <div className={cn(\"grid gap-0.5 pb-6\", horizontal && \"sm:pb-0 sm:pe-4\")}>\n              <span\n                className={cn(\n                  \"text-body-medium\",\n                  state === \"upcoming\" ? \"text-muted-foreground\" : \"text-foreground\",\n                )}\n              >\n                {step.title}\n                <span className=\"sr-only\">\n                  {state === \"complete\" ? \" (complete)\" : state === \"current\" ? \" (current)\" : \"\"}\n                </span>\n              </span>\n              {step.description ? (\n                <span className=\"text-caption-1-regular text-muted-foreground\">\n                  {step.description}\n                </span>\n              ) : null}\n            </div>\n          </li>\n        );\n      })}\n    </ol>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/steps",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "navigation",
+    "keywords": [
+      "steps",
+      "stepper",
+      "wizard",
+      "progress",
+      "onboarding",
+      "checkout steps"
+    ]
+  }
+}

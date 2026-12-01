@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pagination",
+  "type": "registry:ui",
+  "title": "Pagination",
+  "description": "Page links rendered on the server, with the ends always reachable and a gap only where it hides more than one page. Previous and next hold their place on the first and last page, so nothing shifts as you click through.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "navigation"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/pagination/pagination.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/pagination/pagination.tsx",
+      "content": "import type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface PaginationProps extends ComponentProps<\"nav\"> {\n  page: number;\n  pageCount: number;\n  /** Builds the link for a page. Links rather than callbacks, so every page is shareable. */\n  hrefFor: (page: number) => string;\n  /** Pages shown either side of the current one before collapsing into an ellipsis. */\n  siblings?: number;\n}\n\n/**\n * The page numbers to show, with `null` for a gap.\n *\n * The first and last page are always present, so a reader can always jump to the\n * ends. A gap of exactly one page shows that page instead of an ellipsis — an\n * ellipsis standing in for a single number takes the same room and hides it.\n */\nexport function pageRange(page: number, pageCount: number, siblings = 1): (number | null)[] {\n  const start = Math.max(2, page - siblings);\n  const end = Math.min(pageCount - 1, page + siblings);\n  const pages: (number | null)[] = [1];\n\n  if (start === 3) pages.push(2);\n  else if (start > 3) pages.push(null);\n\n  for (let current = start; current <= end; current++) pages.push(current);\n\n  if (end === pageCount - 2) pages.push(pageCount - 1);\n  else if (end < pageCount - 2) pages.push(null);\n\n  if (pageCount > 1) pages.push(pageCount);\n  return pages;\n}\n\nconst item =\n  \"inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-body-medium tabular-nums\";\n\n/**\n * Pagination as links, rendered on the server.\n *\n * Previous and next stay in place on the first and last page, rendered as inert\n * spans, so the numbers never shift sideways under the pointer as someone clicks\n * through.\n */\nexport function Pagination({\n  page,\n  pageCount,\n  hrefFor,\n  siblings = 1,\n  className,\n  ...props\n}: PaginationProps) {\n  const pages = pageRange(page, pageCount, siblings);\n\n  return (\n    <nav\n      aria-label=\"Pagination\"\n      data-slot=\"pagination\"\n      className={cn(\"flex items-center gap-1\", className)}\n      {...props}\n    >\n      <Edge direction=\"previous\" target={page > 1 ? hrefFor(page - 1) : null} />\n      <ul className=\"flex items-center gap-1\">\n        {pages.map((entry, index) =>\n          entry === null ? (\n            <li\n              key={`gap-${index}`}\n              aria-hidden\n              className=\"grid h-8 w-6 place-items-center text-text-tertiary\"\n            >\n              …\n            </li>\n          ) : (\n            <li key={entry}>\n              <a\n                href={hrefFor(entry)}\n                aria-current={entry === page ? \"page\" : undefined}\n                aria-label={`Page ${entry}`}\n                className={cn(\n                  item,\n                  entry === page\n                    ? \"bg-brand-subtle font-medium text-brand-strong\"\n                    : \"text-muted-foreground hover:bg-accent hover:text-foreground\",\n                )}\n              >\n                {entry}\n              </a>\n            </li>\n          ),\n        )}\n      </ul>\n      <Edge direction=\"next\" target={page < pageCount ? hrefFor(page + 1) : null} />\n    </nav>\n  );\n}\n\nfunction Edge({ direction, target }: { direction: \"previous\" | \"next\"; target: string | null }) {\n  const label = direction === \"previous\" ? \"Previous\" : \"Next\";\n  const icon = (\n    <svg\n      viewBox=\"0 0 16 16\"\n      aria-hidden\n      className={cn(\"size-4\", direction === \"next\" && \"rotate-180\")}\n    >\n      <path d=\"M10 3.5 5.5 8l4.5 4.5\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.5\" />\n    </svg>\n  );\n  const content =\n    direction === \"previous\" ? (\n      <>\n        {icon}\n        <span className=\"hidden sm:inline\">{label}</span>\n      </>\n    ) : (\n      <>\n        <span className=\"hidden sm:inline\">{label}</span>\n        {icon}\n      </>\n    );\n\n  if (!target) {\n    return (\n      <span aria-disabled=\"true\" className={cn(item, \"gap-1 text-text-disabled\")}>\n        {content}\n      </span>\n    );\n  }\n\n  return (\n    <a\n      href={target}\n      rel={direction === \"previous\" ? \"prev\" : \"next\"}\n      aria-label={`${label} page`}\n      className={cn(item, \"gap-1 text-muted-foreground hover:bg-accent hover:text-foreground\")}\n    >\n      {content}\n    </a>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/pagination",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "navigation",
+    "keywords": [
+      "pagination",
+      "pager",
+      "pages",
+      "next",
+      "previous",
+      "table pagination"
+    ]
+  }
+}

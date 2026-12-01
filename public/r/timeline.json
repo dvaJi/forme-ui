@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "timeline",
+  "type": "registry:ui",
+  "title": "Timeline",
+  "description": "An activity feed of events with a time, a status dot or a custom marker, and a rail that stops at the last item. For audit logs, deploy histories and notifications.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "data-display"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/timeline/timeline.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/timeline/timeline.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport function Timeline({ className, ...props }: ComponentProps<\"ol\">) {\n  return <ol data-slot=\"timeline\" className={cn(\"flex flex-col\", className)} {...props} />;\n}\n\nexport type TimelineTone = \"neutral\" | \"brand\" | \"success\" | \"warning\" | \"destructive\";\n\nexport interface TimelineItemProps extends Omit<ComponentProps<\"li\">, \"title\"> {\n  title: ReactNode;\n  /** A preformatted time. Wrap it in `<time dateTime>` if you have the ISO value. */\n  time?: ReactNode;\n  /** Replaces the dot: an avatar, an icon. Sized to 24px. */\n  marker?: ReactNode;\n  tone?: TimelineTone;\n}\n\nconst tones = {\n  neutral: \"bg-text-tertiary\",\n  brand: \"bg-brand\",\n  success: \"bg-success\",\n  warning: \"bg-warning\",\n  destructive: \"bg-destructive\",\n} satisfies Record<TimelineTone, string>;\n\n/**\n * One event in an activity feed.\n *\n * The rail is drawn by each item rather than by the list, and stops at the last\n * one with `group-last`, so the line never runs past the final event into empty\n * space — the detail that separates a feed from a list with a border on it.\n */\nexport function TimelineItem({\n  title,\n  time,\n  marker,\n  tone = \"neutral\",\n  className,\n  children,\n  ...props\n}: TimelineItemProps) {\n  return (\n    <li data-slot=\"timeline-item\" className={cn(\"group relative flex gap-3\", className)} {...props}>\n      <div className=\"relative flex w-6 shrink-0 justify-center\">\n        <span aria-hidden className=\"absolute top-7 bottom-0 w-px bg-border group-last:hidden\" />\n        {marker ? (\n          <span className=\"relative grid size-6 place-items-center overflow-hidden rounded-full border border-border bg-card text-muted-foreground [&_svg]:size-3.5\">\n            {marker}\n          </span>\n        ) : (\n          <span className=\"relative mt-1.5 grid size-3 place-items-center rounded-full bg-background ring-1 ring-border\">\n            <span aria-hidden className={cn(\"size-1.5 rounded-full\", tones[tone])} />\n          </span>\n        )}\n      </div>\n      <div className=\"min-w-0 flex-1 pb-6 group-last:pb-0\">\n        <div className=\"flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5\">\n          <p className=\"text-body-2-medium text-foreground\">{title}</p>\n          {time ? <p className=\"text-caption-1-regular text-muted-foreground\">{time}</p> : null}\n        </div>\n        {children ? (\n          <div className=\"mt-1 text-body-2-regular text-muted-foreground\">{children}</div>\n        ) : null}\n      </div>\n    </li>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/timeline",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "data-display",
+    "keywords": [
+      "timeline",
+      "activity feed",
+      "audit log",
+      "history",
+      "events",
+      "changelog"
+    ]
+  }
+}

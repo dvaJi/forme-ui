@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "image-compare",
+  "type": "registry:ui",
+  "title": "Image Compare",
+  "description": "Two images split by a divider you drag from anywhere on the image: before and after, design and build, light and dark. To assistive technology the divider is a real slider, with arrow, Page and Home/End keys.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "data-display"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/image-compare/image-compare.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/image-compare/image-compare.tsx",
+      "content": "\"use client\";\n\nimport { useRef, useState } from \"react\";\nimport type { KeyboardEvent, PointerEvent, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface ImageCompareProps {\n  /** Shown on the left of the divider. */\n  before: ReactNode;\n  /** Shown on the right of the divider. */\n  after: ReactNode;\n  beforeLabel?: string;\n  afterLabel?: string;\n  /** Starting position of the divider, 0–100. */\n  defaultPosition?: number;\n  /** Accessible name for the divider. */\n  label?: string;\n  className?: string;\n}\n\n/**\n * Two versions of an image, split by a divider you drag: before and after an\n * edit, a design and its implementation, light and dark.\n *\n * Drag anywhere on the image, not just the handle — the handle is the\n * affordance, the whole surface is the target. The divider is a real slider to\n * assistive technology, so arrow keys nudge it by 1%, Page Up and Down by 10%,\n * and Home and End jump to the edges. The top image is revealed with\n * `clip-path`, which the browser composites without relayout.\n */\nexport function ImageCompare({\n  before,\n  after,\n  beforeLabel = \"Before\",\n  afterLabel = \"After\",\n  defaultPosition = 50,\n  label = \"Comparison divider\",\n  className,\n}: ImageCompareProps) {\n  const [position, setPosition] = useState(defaultPosition);\n  const frame = useRef<HTMLDivElement>(null);\n  const dragging = useRef(false);\n\n  function fromPointer(event: PointerEvent<HTMLDivElement>) {\n    const box = frame.current?.getBoundingClientRect();\n    if (!box) return;\n    setPosition(Math.min(100, Math.max(0, ((event.clientX - box.left) / box.width) * 100)));\n  }\n\n  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {\n    const steps: Record<string, number> = {\n      ArrowLeft: -1,\n      ArrowDown: -1,\n      ArrowRight: 1,\n      ArrowUp: 1,\n      PageDown: -10,\n      PageUp: 10,\n    };\n    let next: number | undefined;\n    if (event.key in steps) next = position + (steps[event.key] ?? 0);\n    else if (event.key === \"Home\") next = 0;\n    else if (event.key === \"End\") next = 100;\n    if (next === undefined) return;\n    event.preventDefault();\n    setPosition(Math.min(100, Math.max(0, next)));\n  }\n\n  return (\n    <div\n      ref={frame}\n      data-slot=\"image-compare\"\n      onPointerDown={(event) => {\n        dragging.current = true;\n        event.currentTarget.setPointerCapture(event.pointerId);\n        fromPointer(event);\n      }}\n      onPointerMove={(event) => dragging.current && fromPointer(event)}\n      onPointerUp={() => {\n        dragging.current = false;\n      }}\n      className={cn(\n        \"relative isolate cursor-ew-resize touch-pan-y overflow-hidden rounded-xl border border-border bg-muted select-none [&_img]:pointer-events-none [&_img]:block [&_img]:size-full [&_img]:object-cover\",\n        className,\n      )}\n    >\n      <div className=\"size-full\">{after}</div>\n      <div className=\"absolute inset-0\" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>\n        {before}\n      </div>\n\n      <span className=\"pointer-events-none absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-caption-2-semibold text-white backdrop-blur-sm\">\n        {beforeLabel}\n      </span>\n      <span className=\"pointer-events-none absolute top-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-caption-2-semibold text-white backdrop-blur-sm\">\n        {afterLabel}\n      </span>\n\n      <div\n        role=\"slider\"\n        tabIndex={0}\n        aria-label={label}\n        aria-valuemin={0}\n        aria-valuemax={100}\n        aria-valuenow={Math.round(position)}\n        aria-valuetext={`${Math.round(position)}% ${beforeLabel.toLowerCase()}`}\n        onKeyDown={onKeyDown}\n        className=\"group/handle absolute inset-y-0 z-10 w-10 -translate-x-1/2 outline-none\"\n        style={{ left: `${position}%` }}\n      >\n        <span\n          aria-hidden\n          className=\"absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_12px_oklch(0%_0_0/0.4)]\"\n        />\n        <span\n          aria-hidden\n          className=\"absolute top-1/2 left-1/2 grid size-9 -translate-1/2 place-items-center rounded-full border border-white/70 bg-white/90 text-black shadow-lg backdrop-blur transition-transform duration-fast group-hover/handle:scale-110 group-focus-visible/handle:ring-4 group-focus-visible/handle:ring-ring\"\n        >\n          <svg\n            viewBox=\"0 0 16 16\"\n            className=\"size-4\"\n            fill=\"none\"\n            stroke=\"currentColor\"\n            strokeWidth=\"1.6\"\n            strokeLinecap=\"round\"\n            strokeLinejoin=\"round\"\n          >\n            <path d=\"M6 4 2 8l4 4M10 4l4 4-4 4\" />\n          </svg>\n        </span>\n      </div>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/image-compare",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "data-display",
+    "keywords": [
+      "image compare",
+      "before after",
+      "comparison slider",
+      "image slider",
+      "photo editor"
+    ]
+  }
+}

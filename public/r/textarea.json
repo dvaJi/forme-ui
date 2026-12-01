@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "textarea",
+  "type": "registry:ui",
+  "title": "Textarea",
+  "description": "A labelled multi-line field that grows with its content using CSS alone, with help text, an error state and an optional character count that warns as you near the limit.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "inputs"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/textarea/textarea.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/textarea/textarea.tsx",
+      "content": "\"use client\";\n\nimport { useId, useState } from \"react\";\nimport type { ReactNode, TextareaHTMLAttributes } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {\n  label: string;\n  description?: ReactNode;\n  error?: string;\n  /** Shows a live count against `maxLength`, which turns amber at 90%. */\n  showCount?: boolean;\n}\n\n/**\n * A multi-line field that grows with its content.\n *\n * The growing is `field-sizing: content`, one CSS property, rather than the usual\n * effect that measures `scrollHeight` on every keystroke. Browsers without it\n * fall back to a normal resizable textarea, which is a fine thing to fall back\n * to. `min-h` and `max-h` bound it, and past the max it scrolls.\n */\nexport function Textarea({\n  label,\n  description,\n  error,\n  showCount,\n  maxLength,\n  className,\n  id,\n  value,\n  defaultValue,\n  onChange,\n  ...props\n}: TextareaProps) {\n  const generatedId = useId();\n  const fieldId = id ?? generatedId;\n  const [length, setLength] = useState(String(value ?? defaultValue ?? \"\").length);\n  const count = value !== undefined ? String(value).length : length;\n  const near = maxLength ? count >= maxLength * 0.9 : false;\n  const describedBy = error\n    ? `${fieldId}-error`\n    : description\n      ? `${fieldId}-description`\n      : undefined;\n\n  return (\n    <div className=\"flex flex-col gap-1.5\">\n      <label htmlFor={fieldId} className=\"text-body-medium\">\n        {label}\n      </label>\n      <textarea\n        id={fieldId}\n        data-slot=\"textarea\"\n        maxLength={maxLength}\n        value={value}\n        defaultValue={defaultValue}\n        aria-invalid={error ? true : undefined}\n        aria-describedby={describedBy}\n        onChange={(event) => {\n          setLength(event.target.value.length);\n          onChange?.(event);\n        }}\n        className={cn(\n          \"field-sizing-content max-h-64 min-h-20 w-full resize-y rounded-md border border-control-border bg-card well px-3 py-2 text-body-regular text-foreground placeholder:text-text-disabled hover:border-control-border-hover focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive\",\n          className,\n        )}\n        {...props}\n      />\n      <div className=\"flex items-start justify-between gap-3\">\n        {error ? (\n          <p\n            id={`${fieldId}-error`}\n            role=\"alert\"\n            className=\"text-caption-1-regular text-destructive\"\n          >\n            {error}\n          </p>\n        ) : description ? (\n          <p id={`${fieldId}-description`} className=\"text-caption-1-regular text-muted-foreground\">\n            {description}\n          </p>\n        ) : (\n          <span />\n        )}\n        {showCount && maxLength ? (\n          // Not live: announcing every keystroke's count would drown out what is typed.\n          <p\n            className={cn(\n              \"shrink-0 text-caption-1-regular tabular-nums\",\n              near ? \"text-warning\" : \"text-muted-foreground\",\n            )}\n          >\n            {count}/{maxLength}\n          </p>\n        ) : null}\n      </div>\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/textarea",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "inputs",
+    "keywords": [
+      "textarea",
+      "multiline",
+      "autosize",
+      "auto grow",
+      "character count",
+      "shadcn textarea"
+    ]
+  }
+}

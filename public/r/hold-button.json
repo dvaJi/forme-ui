@@ -1,0 +1,44 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "hold-button",
+  "type": "registry:ui",
+  "title": "Hold Button",
+  "description": "Press and hold to confirm, with a fill that sweeps across while you hold and drains back if you let go early. For actions too serious for one click and too small for a dialog. Space and Enter hold it from the keyboard.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "buttons"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/hold-button/hold-button.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/hold-button/hold-button.tsx",
+      "content": "\"use client\";\n\nimport { useEffect, useId, useRef, useState } from \"react\";\nimport type { ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface HoldButtonProps {\n  children: ReactNode;\n  onConfirm: () => void;\n  /** Milliseconds the press must be held. */\n  duration?: number;\n  /** Label shown once confirmed, before it resets. */\n  doneLabel?: ReactNode;\n  variant?: \"danger\" | \"primary\";\n  disabled?: boolean;\n  className?: string;\n}\n\n/**\n * Press and hold to confirm. The fill sweeps across while the press lasts;\n * let go early and it drains back.\n *\n * For actions that are too serious for one click and too small for a dialog:\n * revoking a key, ending a call for everyone, wiping a cache. The hold is the\n * confirmation, so there is no second step to dismiss. Space and Enter hold it\n * from the keyboard, and the instruction is in the accessible description.\n */\nexport function HoldButton({\n  children,\n  onConfirm,\n  duration = 1200,\n  doneLabel = \"Done\",\n  variant = \"danger\",\n  disabled,\n  className,\n}: HoldButtonProps) {\n  const hintId = useId();\n  const [holding, setHolding] = useState(false);\n  const [done, setDone] = useState(false);\n  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);\n\n  useEffect(() => () => clearTimeout(timer.current), []);\n\n  function start() {\n    if (disabled || done) return;\n    setHolding(true);\n    timer.current = setTimeout(() => {\n      setHolding(false);\n      setDone(true);\n      onConfirm();\n      timer.current = setTimeout(() => setDone(false), 1800);\n    }, duration);\n  }\n\n  function cancel() {\n    if (!holding) return;\n    clearTimeout(timer.current);\n    setHolding(false);\n  }\n\n  const danger = variant === \"danger\";\n\n  return (\n    <>\n      <button\n        type=\"button\"\n        disabled={disabled}\n        aria-describedby={hintId}\n        data-holding={holding || undefined}\n        data-done={done || undefined}\n        onPointerDown={(event) => {\n          event.currentTarget.setPointerCapture(event.pointerId);\n          start();\n        }}\n        onPointerUp={cancel}\n        onPointerCancel={cancel}\n        onKeyDown={(event) => {\n          if ((event.key === \" \" || event.key === \"Enter\") && !event.repeat) {\n            event.preventDefault();\n            start();\n          }\n        }}\n        onKeyUp={(event) => {\n          if (event.key === \" \" || event.key === \"Enter\") cancel();\n        }}\n        onContextMenu={(event) => event.preventDefault()}\n        className={cn(\n          \"group/hold relative isolate inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-md border px-3.5 text-body-medium select-none [-webkit-touch-callout:none] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4\",\n          danger\n            ? \"border-transparent bg-destructive-subtle text-destructive-strong\"\n            : \"border-button-secondary bg-button-secondary text-foreground\",\n          \"data-[done]:border-transparent data-[done]:bg-none data-[done]:bg-success-subtle data-[done]:text-success-strong\",\n          className,\n        )}\n        style={{ [\"--hold-duration\" as string]: `${duration}ms` }}\n      >\n        <span\n          aria-hidden\n          className={cn(\n            \"absolute inset-0 -z-10 origin-left scale-x-0 transition-transform duration-fast ease-standard\",\n            \"group-data-[holding]/hold:scale-x-100 group-data-[holding]/hold:duration-(--hold-duration) group-data-[holding]/hold:ease-linear\",\n            danger ? \"bg-destructive/25\" : \"bg-brand-subtle\",\n          )}\n        />\n        {done ? doneLabel : children}\n      </button>\n      <span id={hintId} className=\"sr-only\">\n        Press and hold to confirm.\n      </span>\n    </>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/hold-button",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "buttons",
+    "keywords": [
+      "hold to confirm",
+      "long press",
+      "press and hold",
+      "destructive",
+      "confirm button"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "marquee",
+  "type": "registry:ui",
+  "title": "Marquee",
+  "description": "A seamless, endlessly scrolling row for logos, photos or testimonials. It pauses on hover and focus, screen readers hear the content once, and reduced motion turns it into a row you scroll by hand. Pure CSS.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/marquee/marquee.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/marquee/marquee.tsx",
+      "content": "import type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface MarqueeProps extends ComponentProps<\"div\"> {\n  /** Seconds for one full loop. Longer content wants a longer loop. */\n  duration?: number;\n  reverse?: boolean;\n  /** Fades the ends into the background. */\n  fade?: boolean;\n  /** Accessible name for the region. */\n  label: string;\n}\n\n/**\n * A row that scrolls forever: logos, testimonials, a ticker of features.\n *\n * The content renders twice and the track slides by exactly one copy, so the\n * loop has no seam. The second copy is hidden from assistive technology, so a\n * screen reader reads the list once. It pauses on hover and while anything in\n * it has focus — nobody can click a moving target — and with reduced motion it\n * stops and becomes a normal row that scrolls by hand. A server component: the\n * motion is a CSS animation, so it costs no JavaScript.\n */\nexport function Marquee({\n  duration = 40,\n  reverse = false,\n  fade = true,\n  label,\n  className,\n  children,\n  style,\n  ...props\n}: MarqueeProps) {\n  return (\n    <div\n      role=\"region\"\n      aria-label={label}\n      data-slot=\"marquee\"\n      className={cn(\n        \"group/marquee flex overflow-hidden motion-reduce:overflow-x-auto\",\n        fade && \"[mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]\",\n        className,\n      )}\n      style={{ ...style, [\"--marquee-duration\" as string]: `${duration}s` }}\n      {...props}\n    >\n      {[0, 1].map((copy) => (\n        <div\n          key={copy}\n          aria-hidden={copy === 1 || undefined}\n          className={cn(\n            \"flex shrink-0 items-center gap-[var(--marquee-gap,1rem)] pe-[var(--marquee-gap,1rem)]\",\n            \"animate-[marquee_var(--marquee-duration)_linear_infinite] group-hover/marquee:[animation-play-state:paused] group-has-[:focus-visible]/marquee:[animation-play-state:paused]\",\n            reverse && \"[animation-direction:reverse]\",\n            \"motion-reduce:animate-none\",\n            copy === 1 && \"motion-reduce:hidden\",\n          )}\n        >\n          {children}\n        </div>\n      ))}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/marquee",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "marquee",
+      "infinite scroll",
+      "logo cloud",
+      "ticker",
+      "carousel",
+      "testimonials"
+    ]
+  }
+}
