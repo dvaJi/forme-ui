@@ -909,6 +909,18 @@
   }
 }
 
+/* A background cell lighting up and going out again. It starts and ends unlit, so
+   a cell can be moved to a new square between runs without a visible jump. */
+@keyframes cell-blink {
+  from,
+  to {
+    opacity: 0;
+  }
+  50% {
+    opacity: var(--cell-opacity, 0.4);
+  }
+}
+
 @keyframes roll-in {
   from {
     opacity: 0;

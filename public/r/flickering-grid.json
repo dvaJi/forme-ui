@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "flickering-grid",
+  "type": "registry:ui",
+  "title": "Flickering Grid",
+  "description": "A grid of small squares that brighten and dim at random, like a field of indicator lights. Drawn on one canvas, only while on screen, and still under reduced motion.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "backgrounds"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/flickering-grid/flickering-grid.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/flickering-grid/flickering-grid.tsx",
+      "content": "\"use client\";\n\nimport { useEffect, useRef, type ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface FlickeringGridProps extends Omit<ComponentProps<\"div\">, \"children\"> {\n  /** Side of each square, in pixels. */\n  cellSize?: number;\n  /** Space between squares, in pixels. */\n  gap?: number;\n  /** Share of squares that change in a second, 0–1. */\n  rate?: number;\n  /** The brightest a square gets, 0–1. */\n  maxOpacity?: number;\n  /** Fades the grid out towards the edges, so content in the middle reads first. */\n  fade?: boolean;\n}\n\n// Thirty frames a second is plenty for a flicker and half the work of sixty.\nconst FRAME_MS = 1000 / 30;\n\n/**\n * A grid of small squares that brighten and dim at random, like a field of\n * indicator lights: the backdrop to a hero, a pricing band, a sign-in page.\n *\n * Drawn on one canvas, so thousands of squares cost one element. The colour is\n * the element's `currentColor`, read from the computed style on every frame,\n * so a text token recolours it and a theme switch follows without a reload. It\n * draws only while on screen, and under reduced motion it holds one still frame.\n */\nexport function FlickeringGrid({\n  cellSize = 4,\n  gap = 6,\n  rate = 0.3,\n  maxOpacity = 0.3,\n  fade = true,\n  className,\n  ...props\n}: FlickeringGridProps) {\n  const hostRef = useRef<HTMLDivElement>(null);\n  const canvasRef = useRef<HTMLCanvasElement>(null);\n\n  useEffect(() => {\n    const host = hostRef.current;\n    const canvas = canvasRef.current;\n    const context = canvas?.getContext(\"2d\");\n    if (!host || !canvas || !context) return;\n\n    const pitch = cellSize + gap;\n    const motion = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n    let columns = 0;\n    let rows = 0;\n    let cells = new Float32Array(0);\n    let ratio = 1;\n    let color = \"\";\n    let frame = 0;\n    let last = 0;\n    let visible = false;\n\n    const draw = () => {\n      color = getComputedStyle(canvas).color;\n      context.clearRect(0, 0, canvas.width, canvas.height);\n      context.fillStyle = color;\n      const size = cellSize * ratio;\n      for (let column = 0; column < columns; column++) {\n        for (let row = 0; row < rows; row++) {\n          context.globalAlpha = cells[column * rows + row]!;\n          context.fillRect(column * pitch * ratio, row * pitch * ratio, size, size);\n        }\n      }\n      context.globalAlpha = 1;\n    };\n\n    const resize = () => {\n      const width = host.clientWidth;\n      const height = host.clientHeight;\n      ratio = window.devicePixelRatio || 1;\n      canvas.width = Math.round(width * ratio);\n      canvas.height = Math.round(height * ratio);\n      columns = Math.ceil(width / pitch);\n      rows = Math.ceil(height / pitch);\n      cells = new Float32Array(columns * rows);\n      for (let i = 0; i < cells.length; i++) cells[i] = Math.random() * maxOpacity;\n      draw();\n    };\n\n    const tick = (time: number) => {\n      frame = requestAnimationFrame(tick);\n      const elapsed = time - last;\n      if (elapsed < FRAME_MS) return;\n      last = time;\n      if (motion.matches) {\n        // Still, but a theme switch must still repaint.\n        if (getComputedStyle(canvas).color !== color) draw();\n        return;\n      }\n      const chance = (rate * Math.min(elapsed, 250)) / 1000;\n      for (let i = 0; i < cells.length; i++)\n        if (Math.random() < chance) cells[i] = Math.random() * maxOpacity;\n      draw();\n    };\n\n    const start = () => {\n      if (frame || !visible) return;\n      last = performance.now();\n      frame = requestAnimationFrame(tick);\n    };\n    const stop = () => {\n      cancelAnimationFrame(frame);\n      frame = 0;\n    };\n\n    resize();\n    const resizeObserver = new ResizeObserver(resize);\n    resizeObserver.observe(host);\n    const viewObserver = new IntersectionObserver(([entry]) => {\n      visible = entry?.isIntersecting ?? false;\n      if (visible) start();\n      else stop();\n    });\n    viewObserver.observe(host);\n\n    return () => {\n      stop();\n      resizeObserver.disconnect();\n      viewObserver.disconnect();\n    };\n  }, [cellSize, gap, rate, maxOpacity]);\n\n  return (\n    <div\n      ref={hostRef}\n      aria-hidden=\"true\"\n      data-slot=\"flickering-grid\"\n      className={cn(\n        \"pointer-events-none absolute inset-0 overflow-hidden text-muted-foreground\",\n        fade && \"[mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]\",\n        className,\n      )}\n      {...props}\n    >\n      <canvas ref={canvasRef} className=\"size-full\" />\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/flickering-grid",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "backgrounds",
+    "keywords": [
+      "background",
+      "grid",
+      "flicker",
+      "canvas",
+      "pixels",
+      "hero background",
+      "animated background"
+    ]
+  }
+}

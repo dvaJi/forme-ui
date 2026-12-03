@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "animated-grid-pattern",
+  "type": "registry:ui",
+  "title": "Animated Grid Pattern",
+  "description": "A hairline grid where a few squares light up and go out, each reappearing somewhere else. CSS keyframes on SVG, faded towards the edges, and only the grid under reduced motion.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "backgrounds"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/animated-grid-pattern/animated-grid-pattern.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/animated-grid-pattern/animated-grid-pattern.tsx",
+      "content": "\"use client\";\n\nimport {\n  useEffect,\n  useId,\n  useRef,\n  useState,\n  useSyncExternalStore,\n  type ComponentProps,\n} from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface AnimatedGridPatternProps extends Omit<ComponentProps<\"svg\">, \"children\"> {\n  /** Side of each grid square, in pixels. */\n  cellSize?: number;\n  /** Squares lit at any moment. */\n  count?: number;\n  /** The brightest a lit square gets, 0–1. */\n  maxOpacity?: number;\n  /** Seconds for one square to light up and go out. */\n  duration?: number;\n  /** Dashes the grid lines, as an SVG dash array such as \"4 2\". */\n  dashed?: string;\n  /** Fades the grid out towards the edges, so content in the middle reads first. */\n  fade?: boolean;\n}\n\n/**\n * A stable pseudo-random number in [0, 1) for a square's slot and run. Pure, so\n * a position is derived in render and the same on every render, and state only\n * has to count runs.\n */\nfunction scatter(slot: number, run: number, axis: number) {\n  let h =\n    Math.imul(slot + 1, 0x9e3779b1) ^ Math.imul(run + 1, 0x85ebca6b) ^ Math.imul(axis, 0xc2b2ae35);\n  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);\n  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction useReducedMotion() {\n  return useSyncExternalStore(\n    (onChange) => {\n      const query = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n      query.addEventListener(\"change\", onChange);\n      return () => query.removeEventListener(\"change\", onChange);\n    },\n    () => window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches,\n    // The server renders the grid without squares; they arrive after measuring anyway.\n    () => true,\n  );\n}\n\n/**\n * A hairline grid where a few squares light up and go out, each reappearing\n * somewhere else: quiet activity behind a hero or a feature band.\n *\n * The lines are one SVG pattern. Each lit square is a rect playing the\n * `cell-blink` keyframe once; when it ends, the square moves and plays again,\n * so nothing runs on a JavaScript timer. Lines take `border`, squares take\n * `currentColor`. Under reduced motion only the grid is drawn.\n */\nexport function AnimatedGridPattern({\n  cellSize = 40,\n  count = 30,\n  maxOpacity = 0.25,\n  duration = 4,\n  dashed,\n  fade = true,\n  className,\n  ...props\n}: AnimatedGridPatternProps) {\n  const id = useId();\n  const reduced = useReducedMotion();\n  const svgRef = useRef<SVGSVGElement>(null);\n  const [grid, setGrid] = useState<{ columns: number; rows: number } | null>(null);\n  // How many times each slot has lit; its position follows from the count.\n  const [runs, setRuns] = useState<number[]>([]);\n\n  useEffect(() => {\n    const svg = svgRef.current;\n    if (!svg) return;\n    const measure = () => {\n      const { width, height } = svg.getBoundingClientRect();\n      const columns = Math.ceil(width / cellSize);\n      const rows = Math.ceil(height / cellSize);\n      setGrid((current) =>\n        current && current.columns === columns && current.rows === rows\n          ? current\n          : { columns, rows },\n      );\n    };\n    measure();\n    const observer = new ResizeObserver(measure);\n    observer.observe(svg);\n    return () => observer.disconnect();\n  }, [cellSize]);\n\n  const move = (slot: number) =>\n    setRuns((current) => {\n      const next = current.slice();\n      next[slot] = (current[slot] ?? 0) + 1;\n      return next;\n    });\n\n  const cells =\n    grid && !reduced\n      ? Array.from({ length: Math.max(0, Math.floor(count)) }, (_, slot) => {\n          const run = runs[slot] ?? 0;\n          return {\n            slot,\n            run,\n            column: Math.floor(scatter(slot, run, 1) * grid.columns),\n            row: Math.floor(scatter(slot, run, 2) * grid.rows),\n          };\n        })\n      : [];\n\n  return (\n    <svg\n      ref={svgRef}\n      aria-hidden=\"true\"\n      data-slot=\"animated-grid-pattern\"\n      className={cn(\n        \"pointer-events-none absolute inset-0 size-full text-muted-foreground\",\n        fade && \"[mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]\",\n        className,\n      )}\n      {...props}\n    >\n      <defs>\n        <pattern id={id} width={cellSize} height={cellSize} patternUnits=\"userSpaceOnUse\">\n          {/* The top and left edge of each tile: the grid is these, repeated. */}\n          <path\n            d={`M.5 ${cellSize}V.5H${cellSize}`}\n            fill=\"none\"\n            stroke=\"var(--border)\"\n            strokeDasharray={dashed}\n          />\n        </pattern>\n      </defs>\n      <rect width=\"100%\" height=\"100%\" fill={`url(#${id})`} />\n      {cells.map((cell) => (\n        <rect\n          // A square is its slot plus its run: a new run remounts and replays the keyframe.\n          key={`${cell.slot}-${cell.run}`}\n          x={cell.column * cellSize + 1}\n          y={cell.row * cellSize + 1}\n          width={cellSize - 1}\n          height={cellSize - 1}\n          fill=\"currentColor\"\n          opacity={0}\n          // The first runs are staggered so the squares do not all light at once.\n          className=\"animate-[cell-blink_var(--cell-duration)_ease-in-out_both]\"\n          style={{\n            [\"--cell-duration\" as string]: `${duration}s`,\n            [\"--cell-opacity\" as string]: maxOpacity,\n            animationDelay:\n              cell.run === 0 ? `${(cell.slot / cells.length) * duration}s` : undefined,\n          }}\n          onAnimationEnd={() => move(cell.slot)}\n        />\n      ))}\n    </svg>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/animated-grid-pattern",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "backgrounds",
+    "keywords": [
+      "background",
+      "grid",
+      "grid pattern",
+      "animated background",
+      "squares",
+      "hero background"
+    ]
+  }
+}

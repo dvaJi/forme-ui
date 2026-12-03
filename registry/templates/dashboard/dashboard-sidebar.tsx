@@ -26,7 +26,13 @@ import {
   DropdownTrigger,
 } from "../../components/dropdown/dropdown";
 import { Progress } from "../../components/progress/progress";
-import { cn } from "../../lib/cn";
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+} from "../../components/sidebar/sidebar";
 
 export type DashboardPage =
   | "overview"
@@ -44,11 +50,6 @@ export const NAV: readonly { id: DashboardPage; label: string; icon: LucideIcon 
   { id: "agents", label: "Agents", icon: Bot },
 ];
 
-const navItem =
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-body-medium text-muted-foreground hover:bg-accent hover:text-foreground";
-
-const groupLabel = "px-2.5 pb-1.5 pt-2 text-caption-2-medium text-text-tertiary";
-
 export interface DashboardSidebarProps {
   workspaces: readonly string[];
   workspace: string;
@@ -64,9 +65,11 @@ export interface DashboardSidebarProps {
 }
 
 /**
- * The navigation column. Rendered twice by the dashboard — as the fixed sidebar
- * on a wide container, and inside the drawer on a narrow one — so it holds no
- * state of its own: the page, the workspace and the user all come from above.
+ * The navigation column, made of Sidebar parts. Rendered twice by Sidebar — as
+ * the rail on a wide container and inside the sheet on a narrow one — so it
+ * holds no state of its own: the page, the workspace and the user all come
+ * from above. On the icon rail the switchers show only their avatars and the
+ * credits card fades out.
  */
 export function DashboardSidebar({
   workspaces,
@@ -80,10 +83,10 @@ export function DashboardSidebar({
   onAction,
 }: DashboardSidebarProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="p-3 pb-2">
+    <>
+      <SidebarHeader className="px-2">
         <Dropdown>
-          <DropdownTrigger className="h-auto w-full justify-start gap-2.5 border-transparent bg-none p-1.5 hover:bg-accent">
+          <DropdownTrigger className="h-auto w-full justify-start gap-2.5 border-transparent bg-none p-1 hover:bg-accent">
             <span className="grid size-8 shrink-0 place-items-center rounded-md bg-button-primary text-primary-foreground">
               <svg
                 viewBox="0 0 24 24"
@@ -118,42 +121,44 @@ export function DashboardSidebar({
             </DropdownGroup>
           </DropdownContent>
         </Dropdown>
-      </div>
+      </SidebarHeader>
 
-      <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        <p className={groupLabel}>Workspace</p>
-        {NAV.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-current={page === item.id ? "page" : undefined}
-            onClick={() => onNavigate(item.id)}
-            className={cn(navItem, page === item.id && "bg-brand-subtle text-brand-strong")}
+      <SidebarContent className="pb-4">
+        <SidebarGroup title="Workspace">
+          {NAV.map((item) => (
+            <SidebarItem
+              key={item.id}
+              icon={<item.icon />}
+              active={page === item.id}
+              onClick={() => onNavigate(item.id)}
+              badge={
+                item.id === "invoices" && pending > 0 ? (
+                  <Badge size="sm" variant="warning" aria-label={`${pending} pending`}>
+                    {pending}
+                  </Badge>
+                ) : undefined
+              }
+            >
+              {item.label}
+            </SidebarItem>
+          ))}
+        </SidebarGroup>
+
+        <SidebarGroup title="General">
+          <SidebarItem
+            icon={<Settings />}
+            active={page === "settings"}
+            onClick={() => onNavigate("settings")}
           >
-            <item.icon aria-hidden className="size-4 shrink-0" />
-            <span className="flex-1 text-start">{item.label}</span>
-            {item.id === "invoices" && pending > 0 ? (
-              <Badge size="sm" variant="warning" aria-label={`${pending} pending`}>
-                {pending}
-              </Badge>
-            ) : null}
-          </button>
-        ))}
+            Settings
+          </SidebarItem>
+        </SidebarGroup>
+      </SidebarContent>
 
-        <p className={cn(groupLabel, "pt-5")}>General</p>
-        <button
-          type="button"
-          aria-current={page === "settings" ? "page" : undefined}
-          onClick={() => onNavigate("settings")}
-          className={cn(navItem, page === "settings" && "bg-brand-subtle text-brand-strong")}
-        >
-          <Settings aria-hidden className="size-4 shrink-0" />
-          Settings
-        </button>
-      </nav>
-
-      <div className="grid gap-2 p-3">
-        <div className="well rounded-xl bg-muted p-3.5">
+      <SidebarFooter className="grid gap-2 border-t-0">
+        {/* Kept in place but faded on the icon rail, so the account below does
+            not jump as the rail narrows. */}
+        <div className="well rounded-xl bg-muted p-3.5 transition-[opacity,visibility] duration-fast ease-exit group-data-[state=collapsed]/sidebar:invisible group-data-[state=collapsed]/sidebar:opacity-0">
           <Progress
             label="Credits"
             value={usage.used}
@@ -175,7 +180,7 @@ export function DashboardSidebar({
         </div>
 
         <Dropdown>
-          <DropdownTrigger className="h-auto w-full justify-start gap-2.5 border-transparent bg-none p-1.5 hover:bg-accent">
+          <DropdownTrigger className="h-auto w-full justify-start gap-2.5 border-transparent bg-none p-1 hover:bg-accent">
             <Avatar size="sm">
               <AvatarFallback>{avatarInitials(user.name)}</AvatarFallback>
             </Avatar>
@@ -203,7 +208,7 @@ export function DashboardSidebar({
             </DropdownItem>
           </DropdownContent>
         </Dropdown>
-      </div>
-    </div>
+      </SidebarFooter>
+    </>
   );
 }

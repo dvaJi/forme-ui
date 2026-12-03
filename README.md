@@ -12,7 +12,7 @@ in `components/forme/` is your code, and it keeps working with or without us.
 
 ## What is in here
 
-- `141` Free components and blocks, MIT licensed
+- `166` Free components and blocks, MIT licensed
 - `14` of them are larger composed blocks
 - React 19, TypeScript, Tailwind CSS v4, Radix primitives where they earn their place
 

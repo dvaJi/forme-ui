@@ -1,14 +1,22 @@
-import { Menu } from "lucide-react";
-import type { ComponentProps, ElementType, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+  SidebarTrigger,
+} from "../../components/sidebar/sidebar";
+import type { SidebarGroupProps, SidebarItemProps } from "../../components/sidebar/sidebar";
 import { cn } from "../../lib/cn";
 
 export { AppShell } from "./app-shell-root";
 export type { AppShellProps } from "./app-shell-root";
 
 /*
- * The parts of an app frame. Only AppShell itself is a client component; these
- * are plain markup, so a page assembled from them stays on the server.
+ * The parts of an app frame, named for an app and built on Sidebar: the nav
+ * parts collapse with the rail, and the page parts are plain markup.
  *
  *   <AppShell sidebar={<>
  *     <AppSidebarHeader>…brand</AppSidebarHeader>
@@ -28,112 +36,39 @@ export type { AppShellProps } from "./app-shell-root";
  */
 
 /** The brand or workspace switcher at the top of the sidebar, level with the header. */
-export function AppSidebarHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="app-sidebar-header"
-      className={cn("flex h-14 shrink-0 items-center gap-2.5 px-4", className)}
-      {...props}
-    />
-  );
+export function AppSidebarHeader(props: ComponentProps<typeof SidebarHeader>) {
+  return <SidebarHeader data-slot="app-sidebar-header" {...props} />;
 }
 
-export function AppSidebarNav({
-  className,
-  "aria-label": label = "Main",
-  ...props
-}: ComponentProps<"nav">) {
-  return (
-    <nav
-      data-slot="app-sidebar-nav"
-      aria-label={label}
-      className={cn("flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-2", className)}
-      {...props}
-    />
-  );
+export function AppSidebarNav(props: ComponentProps<typeof SidebarContent>) {
+  return <SidebarContent data-slot="app-sidebar-nav" {...props} />;
 }
 
-export interface AppSidebarSectionProps extends Omit<ComponentProps<"div">, "title"> {
-  title?: ReactNode;
+export interface AppSidebarSectionProps extends SidebarGroupProps {}
+
+/** A titled run of nav items. The title fades on the icon rail. */
+export function AppSidebarSection(props: AppSidebarSectionProps) {
+  return <SidebarGroup data-slot="app-sidebar-section" {...props} />;
 }
 
-/** A titled run of nav items. */
-export function AppSidebarSection({
-  title,
-  className,
-  children,
-  ...props
-}: AppSidebarSectionProps) {
-  return (
-    <div
-      data-slot="app-sidebar-section"
-      className={cn("flex flex-col gap-1", className)}
-      {...props}
-    >
-      {title ? <p className="px-2.5 text-caption-2-semibold text-text-tertiary">{title}</p> : null}
-      <ul className="flex flex-col gap-0.5">{children}</ul>
-    </div>
-  );
-}
+export interface AppNavItemProps extends SidebarItemProps {}
 
-export interface AppNavItemProps extends ComponentProps<"a"> {
-  /** The page this item is for is the one on screen. */
-  active?: boolean;
-  icon?: ReactNode;
-  /** A count on the right: unread, open, new. */
-  badge?: ReactNode;
-  /** The link component, e.g. Next's `Link`. A plain `<a>` by default. */
-  as?: ElementType;
-}
-
-export function AppNavItem({
-  active,
-  icon,
-  badge,
-  as: Link = "a",
-  className,
-  children,
-  ...props
-}: AppNavItemProps) {
-  return (
-    <li>
-      <Link
-        data-slot="app-nav-item"
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-body-medium text-muted-foreground no-underline hover:bg-accent hover:text-foreground",
-          "aria-[current=page]:bg-brand-subtle aria-[current=page]:text-brand-strong",
-          "[&_svg]:size-4 [&_svg]:shrink-0",
-          className,
-        )}
-        {...props}
-      >
-        {icon}
-        <span className="min-w-0 flex-1 truncate">{children}</span>
-        {badge !== undefined ? (
-          <span className="rounded-full bg-muted px-1.5 text-caption-2-semibold text-muted-foreground tnum">
-            {badge}
-          </span>
-        ) : null}
-      </Link>
-    </li>
-  );
+/**
+ * One page in the nav. `active` moves the highlight here; on the icon rail the
+ * item is its icon, named by its label and shown in a tooltip.
+ */
+export function AppNavItem(props: AppNavItemProps) {
+  return <SidebarItem {...props} />;
 }
 
 /** The account, a usage meter, an upgrade card: whatever sits under the nav. */
-export function AppSidebarFooter({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="app-sidebar-footer"
-      className={cn("shrink-0 border-t border-border p-3", className)}
-      {...props}
-    />
-  );
+export function AppSidebarFooter(props: ComponentProps<typeof SidebarFooter>) {
+  return <SidebarFooter data-slot="app-sidebar-footer" {...props} />;
 }
 
 /**
- * The bar over the main column. On narrow screens it starts with the button
- * that opens the sidebar sheet.
+ * The bar over the main column. It starts with the button that collapses the
+ * sidebar to its icons, or opens it as a sheet on a narrow frame.
  */
 export function AppHeader({ className, children, ...props }: ComponentProps<"header">) {
   return (
@@ -145,15 +80,7 @@ export function AppHeader({ className, children, ...props }: ComponentProps<"hea
       )}
       {...props}
     >
-      <button
-        type="button"
-        data-app-shell-menu
-        aria-label="Open navigation"
-        aria-haspopup="dialog"
-        className="-ms-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
-      >
-        <Menu aria-hidden className="size-4" />
-      </button>
+      <SidebarTrigger className="-ms-2" />
       {children}
     </header>
   );

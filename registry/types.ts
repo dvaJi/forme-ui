@@ -23,6 +23,7 @@ export type FormeCategory =
   | "layout"
   | "audio"
   | "motion"
+  | "backgrounds"
   | "marketing"
   | "application"
   | "dashboard"

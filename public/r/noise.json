@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "noise",
+  "type": "registry:ui",
+  "title": "Noise",
+  "description": "Film grain over a surface, to take the digital flatness off a hero or a card and break up banding in a gradient. One small SVG noise tile with light and dark specks, so it shows on light and dark surfaces alike; rendered once, on the server.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "backgrounds"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/noise/noise.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/noise/noise.tsx",
+      "content": "import type { ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface NoiseProps extends Omit<ComponentProps<\"div\">, \"children\"> {\n  /** How strongly the grain shows, 0–1. */\n  opacity?: number;\n  /** Fineness of the grain. Higher is finer; 0.5 is coarse, 1 is close to film. */\n  frequency?: number;\n}\n\n/**\n * The grain tile: fractal noise, desaturated and pushed to high contrast so it\n * has both light and dark specks. Fractal noise averages mid grey, and mid grey\n * is invisible under a blend mode like `overlay`, so the contrast is what makes\n * it show; drawn at low opacity with no blend mode, the specks read on a white\n * surface and a black one alike. `stitchTiles` makes the tile repeat seamlessly.\n */\nfunction grainTile(frequency: number) {\n  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='${frequency}' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='2.4 0 0 0 -0.7 2.4 0 0 0 -0.7 2.4 0 0 0 -0.7 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>`;\n  return `url(\"data:image/svg+xml,${svg.replace(/</g, \"%3C\").replace(/>/g, \"%3E\")}\")`;\n}\n\n/**\n * Film grain over a surface: it takes the digital flatness off a hero, a card\n * or a whole page, and breaks up banding in a gradient.\n *\n * One small SVG tile repeated as a background image, so the browser renders the\n * noise once however large the surface is. It has no colour of its own, so it\n * follows the theme for free, renders on the server and never moves.\n */\nexport function Noise({ opacity = 0.12, frequency = 0.8, className, style, ...props }: NoiseProps) {\n  return (\n    <div\n      aria-hidden=\"true\"\n      data-slot=\"noise\"\n      className={cn(\"pointer-events-none absolute inset-0\", className)}\n      style={{\n        ...style,\n        opacity,\n        backgroundImage: grainTile(frequency),\n        backgroundSize: \"240px 240px\",\n      }}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/noise",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "backgrounds",
+    "keywords": [
+      "background",
+      "noise",
+      "grain",
+      "film grain",
+      "texture",
+      "dither"
+    ]
+  }
+}

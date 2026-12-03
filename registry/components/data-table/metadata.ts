@@ -32,6 +32,7 @@ const columns: DataTableColumn<Invoice>[] = [
     avoid: [
       "Thousands of rows: it sorts and pages on the client. Keep the markup and move the sorting and paging to the server.",
       "Small read-only lists, where a plain table is simpler.",
+      "Spreadsheet-style editing, resizing or rearranging columns, or infinite scroll: use Table.",
     ],
     accessibility: [
       "The sorted header carries `aria-sort`, and select-all is indeterminate when only some rows are picked.",

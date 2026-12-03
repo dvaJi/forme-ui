@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "spotlight",
+  "type": "registry:ui",
+  "title": "Spotlight",
+  "description": "A soft light that follows the pointer across a section and drifts back to rest when it leaves. It moves without re-rendering React, and stays at rest on touch and under reduced motion.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "backgrounds"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/spotlight/spotlight.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/spotlight/spotlight.tsx",
+      "content": "\"use client\";\n\nimport { useEffect, useRef, type ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface SpotlightProps extends Omit<ComponentProps<\"div\">, \"children\"> {\n  /** Diameter of the light, in pixels. */\n  size?: number;\n  /** Strength of the light at its centre, 0–1. */\n  intensity?: number;\n  /** Where the light rests before the pointer arrives and after it leaves, as percentages of the parent. */\n  rest?: { x: number; y: number };\n}\n\n// Share of the remaining distance covered per frame: a short, soft trail.\nconst FOLLOW = 0.18;\n\n/**\n * A soft light that follows the pointer across a section, and drifts back to\n * rest when the pointer leaves: a hero, a pricing band, a feature grid.\n *\n * It listens on its parent, since it never takes the pointer itself, and moves\n * by writing two custom properties from an animation frame, so following the\n * pointer never re-renders React. Touch has no hover to follow, and reduced\n * motion asks for stillness, so in both the light stays at rest. The light is\n * `currentColor`, so a text token tints it.\n */\nexport function Spotlight({\n  size = 520,\n  intensity = 0.14,\n  rest = { x: 50, y: 30 },\n  className,\n  style,\n  ...props\n}: SpotlightProps) {\n  const ref = useRef<HTMLDivElement>(null);\n  const restX = rest.x;\n  const restY = rest.y;\n\n  useEffect(() => {\n    const element = ref.current;\n    const parent = element?.parentElement;\n    if (!element || !parent) return;\n    const motion = window.matchMedia(\"(prefers-reduced-motion: reduce)\");\n\n    // Positions are in percent of the parent, so a resize never strands the light.\n    const current = { x: restX, y: restY };\n    const target = { x: restX, y: restY };\n    let frame = 0;\n\n    const paint = () => {\n      element.style.setProperty(\"--spotlight-x\", `${current.x}%`);\n      element.style.setProperty(\"--spotlight-y\", `${current.y}%`);\n    };\n    const step = () => {\n      current.x += (target.x - current.x) * FOLLOW;\n      current.y += (target.y - current.y) * FOLLOW;\n      const settled =\n        Math.abs(target.x - current.x) < 0.05 && Math.abs(target.y - current.y) < 0.05;\n      if (settled) {\n        current.x = target.x;\n        current.y = target.y;\n      }\n      paint();\n      frame = settled ? 0 : requestAnimationFrame(step);\n    };\n    const follow = () => {\n      if (!frame) frame = requestAnimationFrame(step);\n    };\n\n    const onMove = (event: PointerEvent) => {\n      if (event.pointerType === \"touch\" || motion.matches) return;\n      const box = parent.getBoundingClientRect();\n      if (!box.width || !box.height) return;\n      target.x = ((event.clientX - box.left) / box.width) * 100;\n      target.y = ((event.clientY - box.top) / box.height) * 100;\n      follow();\n    };\n    const onLeave = () => {\n      target.x = restX;\n      target.y = restY;\n      if (motion.matches) {\n        current.x = restX;\n        current.y = restY;\n        paint();\n      } else follow();\n    };\n\n    paint();\n    parent.addEventListener(\"pointermove\", onMove);\n    parent.addEventListener(\"pointerleave\", onLeave);\n    motion.addEventListener(\"change\", onLeave);\n    return () => {\n      cancelAnimationFrame(frame);\n      parent.removeEventListener(\"pointermove\", onMove);\n      parent.removeEventListener(\"pointerleave\", onLeave);\n      motion.removeEventListener(\"change\", onLeave);\n    };\n  }, [restX, restY]);\n\n  return (\n    <div\n      ref={ref}\n      aria-hidden=\"true\"\n      data-slot=\"spotlight\"\n      className={cn(\n        \"pointer-events-none absolute inset-0 overflow-hidden text-foreground\",\n        className,\n      )}\n      style={{\n        ...style,\n        [\"--spotlight-x\" as string]: `${restX}%`,\n        [\"--spotlight-y\" as string]: `${restY}%`,\n        backgroundImage: `radial-gradient(${size / 2}px circle at var(--spotlight-x) var(--spotlight-y), color-mix(in oklab, currentColor ${Math.round(intensity * 100)}%, transparent), transparent 100%)`,\n      }}\n      {...props}\n    />\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/spotlight",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "backgrounds",
+    "keywords": [
+      "background",
+      "spotlight",
+      "cursor glow",
+      "pointer follow",
+      "hover light",
+      "hero background"
+    ]
+  }
+}

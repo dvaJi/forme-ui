@@ -524,14 +524,16 @@
       "name": "app-shell",
       "type": "registry:block",
       "title": "App Shell",
-      "description": "The frame of an app: a sidebar of sections and nav items, a header bar, a page header and a scrolling content column. On narrow screens the sidebar becomes a sheet in a native modal dialog.",
+      "description": "The frame of an app: a sidebar of sections and nav items, a header bar, a page header and a scrolling content column. Built on Sidebar: the header's button collapses the nav to an icon rail, and on a narrow frame opens it as a sheet.",
       "author": "Forme UI <hello@formeui.com>",
       "categories": [
         "application"
       ],
       "dependencies": [
+        "@base-ui/react",
         "cn",
-        "lucide-react"
+        "lucide-react",
+        "motion"
       ],
       "registryDependencies": [
         "https://formeui.com/r/forme-foundation.json"
@@ -543,6 +545,11 @@
           "target": "@components/forme/blocks/app-shell/app-shell.tsx"
         },
         {
+          "path": "registry/components/sidebar/sidebar.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/sidebar/sidebar.tsx"
+        },
+        {
           "path": "registry/lib/cn.ts",
           "type": "registry:lib",
           "target": "@components/forme/lib/cn.ts"
@@ -551,6 +558,26 @@
           "path": "registry/blocks/app-shell/app-shell-root.tsx",
           "type": "registry:component",
           "target": "@components/forme/blocks/app-shell/app-shell-root.tsx"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/tooltip/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tooltip/tooltip.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
         }
       ],
       "docs": "Docs and live preview: https://formeui.com/blocks/app-shell",
@@ -1028,6 +1055,238 @@
       }
     },
     {
+      "name": "action-swap",
+      "type": "registry:ui",
+      "title": "Action Swap",
+      "description": "A button whose label and icon swap when pressed — Copy to Copied, Follow to Following, Play to Pause — blurring through, rolling up or cascading letter by letter, while its width follows on a spring. Built on Button, so every variant and size comes with it.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "buttons"
+      ],
+      "dependencies": [
+        "cn",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/action-swap",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "buttons",
+        "keywords": [
+          "action swap",
+          "toggle button",
+          "copy button",
+          "label transition",
+          "icon swap",
+          "button animation"
+        ]
+      }
+    },
+    {
+      "name": "action-swap-roll",
+      "type": "registry:ui",
+      "title": "Action Swap: Roll",
+      "description": "Follow and Following rolling up through the line, in three variants and sizes.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "buttons"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/action-swap/examples/roll.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/examples/roll.tsx"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/action-swap#roll",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "buttons",
+        "keywords": [
+          "action swap",
+          "toggle button",
+          "copy button",
+          "label transition",
+          "icon swap",
+          "button animation",
+          "roll"
+        ]
+      }
+    },
+    {
+      "name": "action-swap-cascade",
+      "type": "registry:ui",
+      "title": "Action Swap: Cascade",
+      "description": "A four-step label that rolls in one letter at a time on each press.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "buttons"
+      ],
+      "dependencies": [
+        "cn",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/action-swap/examples/cascade.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/examples/cascade.tsx"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/action-swap#cascade",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "buttons",
+        "keywords": [
+          "action swap",
+          "toggle button",
+          "copy button",
+          "label transition",
+          "icon swap",
+          "button animation",
+          "cascade"
+        ]
+      }
+    },
+    {
+      "name": "action-swap-icon-only",
+      "type": "registry:ui",
+      "title": "Action Swap: Icon only",
+      "description": "Square Play and Mute buttons whose icon swaps and whose label becomes the accessible name.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "buttons"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/action-swap/examples/icon-only.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/examples/icon-only.tsx"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/action-swap#icon-only",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "buttons",
+        "keywords": [
+          "action swap",
+          "toggle button",
+          "copy button",
+          "label transition",
+          "icon swap",
+          "button animation",
+          "icon only"
+        ]
+      }
+    },
+    {
       "name": "alert",
       "type": "registry:ui",
       "title": "Alert",
@@ -1074,6 +1333,249 @@
           "dismissible",
           "inline error",
           "shadcn alert"
+        ]
+      }
+    },
+    {
+      "name": "animated-badge",
+      "type": "registry:ui",
+      "title": "Animated Badge",
+      "description": "A badge whose status and label change in place. The icon and the text roll to the new state, and the pill stretches to fit the new label instead of snapping.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "motion"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/animated-badge/animated-badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-badge/animated-badge.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/components/badge/badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/badge/badge.tsx"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/animated-badge",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "motion",
+        "keywords": [
+          "animated badge",
+          "status badge",
+          "status pill",
+          "deploy status",
+          "badge transition"
+        ]
+      }
+    },
+    {
+      "name": "animated-badge-count",
+      "type": "registry:ui",
+      "title": "Animated Badge: Count",
+      "description": "An unread count that rolls with every change, with the status dot in place of an icon.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "motion"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/animated-badge/examples/count.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-badge/examples/count.tsx"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/animated-badge/animated-badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-badge/animated-badge.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/components/badge/badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/badge/badge.tsx"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/animated-badge#count",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "motion",
+        "keywords": [
+          "animated badge",
+          "status badge",
+          "status pill",
+          "deploy status",
+          "badge transition",
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "animated-badge-cascade",
+      "type": "registry:ui",
+      "title": "Animated Badge: Cascade",
+      "description": "A small check summary whose label changes letter by letter.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "motion"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/animated-badge/examples/cascade.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-badge/examples/cascade.tsx"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/animated-badge/animated-badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-badge/animated-badge.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/components/action-swap/action-swap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/action-swap/action-swap.tsx"
+        },
+        {
+          "path": "registry/components/badge/badge.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/badge/badge.tsx"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/animated-badge#cascade",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "motion",
+        "keywords": [
+          "animated badge",
+          "status badge",
+          "status pill",
+          "deploy status",
+          "badge transition",
+          "cascade"
+        ]
+      }
+    },
+    {
+      "name": "animated-grid-pattern",
+      "type": "registry:ui",
+      "title": "Animated Grid Pattern",
+      "description": "A hairline grid where a few squares light up and go out, each reappearing somewhere else. CSS keyframes on SVG, faded towards the edges, and only the grid under reduced motion.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/animated-grid-pattern/animated-grid-pattern.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/animated-grid-pattern/animated-grid-pattern.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/animated-grid-pattern",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "grid",
+          "grid pattern",
+          "animated background",
+          "squares",
+          "hero background"
         ]
       }
     },
@@ -1537,6 +2039,56 @@
       }
     },
     {
+      "name": "aurora",
+      "type": "registry:ui",
+      "title": "Aurora",
+      "description": "Aurora curtains hanging from the top of a section: crisp hems that fold as they drift, rays sliding along them, colour rising from the hem, and stars on a dark theme. A WebGL shader in the theme's own colours, for the marketing hero and closing band.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/aurora/aurora.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/aurora/aurora.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/shader.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/shader.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/aurora",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "aurora",
+          "northern lights",
+          "webgl",
+          "shader",
+          "gradient",
+          "glow",
+          "hero background",
+          "animated background"
+        ]
+      }
+    },
+    {
       "name": "avatar",
       "type": "registry:ui",
       "title": "Avatar",
@@ -1660,6 +2212,56 @@
           "chart",
           "graph",
           "histogram"
+        ]
+      }
+    },
+    {
+      "name": "beams",
+      "type": "registry:ui",
+      "title": "Beams",
+      "description": "Shafts of light fanning down from a glow above the section, each brightening, pulsing and dimming on its own cycle through drifting dust. A WebGL shader in the theme's own colours, for the marketing hero and closing band.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/beams/beams.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/beams/beams.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/shader.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/shader.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/beams",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "beams",
+          "light beams",
+          "light rays",
+          "god rays",
+          "webgl",
+          "shader",
+          "hero background",
+          "animated background"
         ]
       }
     },
@@ -2878,6 +3480,50 @@
       }
     },
     {
+      "name": "diagonal-marquee",
+      "type": "registry:ui",
+      "title": "Diagonal Marquee",
+      "description": "A tilted wall of images in rows that scroll forever, alternating direction, for a portfolio, a showcase or the backdrop to a hero. It pauses on hover, screen readers hear each image once, and reduced motion holds it still. Pure CSS.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "motion"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/diagonal-marquee/diagonal-marquee.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/diagonal-marquee/diagonal-marquee.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/diagonal-marquee",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "motion",
+        "keywords": [
+          "marquee",
+          "diagonal",
+          "carousel",
+          "image wall",
+          "gallery",
+          "showcase",
+          "hero background",
+          "infinite scroll"
+        ]
+      }
+    },
+    {
       "name": "dialog",
       "type": "registry:ui",
       "title": "Dialog",
@@ -3009,6 +3655,48 @@
           "breakdown",
           "share",
           "chart"
+        ]
+      }
+    },
+    {
+      "name": "dot-pattern",
+      "type": "registry:ui",
+      "title": "Dot Pattern",
+      "description": "A field of dots behind content, faded towards the edges. One SVG pattern tile repeated by the browser, so it renders on the server and costs no JavaScript.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/dot-pattern/dot-pattern.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/dot-pattern/dot-pattern.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/dot-pattern",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "dots",
+          "dot grid",
+          "pattern",
+          "texture",
+          "hero background"
         ]
       }
     },
@@ -3946,6 +4634,91 @@
       }
     },
     {
+      "name": "flickering-grid",
+      "type": "registry:ui",
+      "title": "Flickering Grid",
+      "description": "A grid of small squares that brighten and dim at random, like a field of indicator lights. Drawn on one canvas, only while on screen, and still under reduced motion.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/flickering-grid/flickering-grid.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/flickering-grid/flickering-grid.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/flickering-grid",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "grid",
+          "flicker",
+          "canvas",
+          "pixels",
+          "hero background",
+          "animated background"
+        ]
+      }
+    },
+    {
+      "name": "grid-pattern",
+      "type": "registry:ui",
+      "title": "Grid Pattern",
+      "description": "A hairline grid behind content, with any squares you name filled in. One SVG pattern tile repeated by the browser, so it renders on the server and costs no JavaScript.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/grid-pattern/grid-pattern.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/grid-pattern/grid-pattern.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/grid-pattern",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "grid",
+          "grid pattern",
+          "blueprint",
+          "graph paper",
+          "hero background"
+        ]
+      }
+    },
+    {
       "name": "heatmap-chart",
       "type": "registry:ui",
       "title": "Heatmap Chart",
@@ -4724,6 +5497,48 @@
       }
     },
     {
+      "name": "noise",
+      "type": "registry:ui",
+      "title": "Noise",
+      "description": "Film grain over a surface, to take the digital flatness off a hero or a card and break up banding in a gradient. One small SVG noise tile with light and dark specks, so it shows on light and dark surfaces alike; rendered once, on the server.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/noise/noise.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/noise/noise.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/noise",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "noise",
+          "grain",
+          "film grain",
+          "texture",
+          "dither"
+        ]
+      }
+    },
+    {
       "name": "number-flow",
       "type": "registry:ui",
       "title": "Number Flow",
@@ -5286,6 +6101,56 @@
       }
     },
     {
+      "name": "ripple",
+      "type": "registry:ui",
+      "title": "Ripple",
+      "description": "A pulse that beats from a point and sends a wave racing out through a field of dots, bending and lighting them as it passes. Whatever sits on the source, such as a button, can beat in time with it. A WebGL shader in the theme's own colours.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/ripple/ripple.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/ripple/ripple.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/shader.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/shader.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/ripple",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "ripple",
+          "rings",
+          "pulse wave",
+          "pulse",
+          "radar",
+          "webgl",
+          "shader",
+          "animated background"
+        ]
+      }
+    },
+    {
       "name": "scatter-chart",
       "type": "registry:ui",
       "title": "Scatter Chart",
@@ -5526,6 +6391,144 @@
       }
     },
     {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "description": "An app frame whose navigation collapses to a rail of icons or slides away, with a highlight that glides to the current page and groups that unfold in place. On a narrow frame the same navigation opens as a sheet.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "navigation"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/sidebar/sidebar.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/sidebar/sidebar.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/tooltip/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tooltip/tooltip.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/sidebar",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "navigation",
+        "keywords": [
+          "sidebar",
+          "collapsible sidebar",
+          "icon rail",
+          "navigation",
+          "app layout",
+          "nav menu",
+          "animated sidebar"
+        ]
+      }
+    },
+    {
+      "name": "sidebar-offcanvas",
+      "type": "registry:ui",
+      "title": "Sidebar: Off canvas",
+      "description": "A notes app whose document list slides fully away, leaving the page the whole width.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "navigation"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/sidebar/examples/offcanvas.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/sidebar/examples/offcanvas.tsx"
+        },
+        {
+          "path": "registry/components/sidebar/sidebar.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/sidebar/sidebar.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/tooltip/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tooltip/tooltip.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/sidebar#offcanvas",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "navigation",
+        "keywords": [
+          "sidebar",
+          "collapsible sidebar",
+          "icon rail",
+          "navigation",
+          "app layout",
+          "nav menu",
+          "animated sidebar",
+          "off canvas"
+        ]
+      }
+    },
+    {
       "name": "skeleton",
       "type": "registry:ui",
       "title": "Skeleton",
@@ -5664,6 +6667,48 @@
           "dnd",
           "priorities",
           "kanban"
+        ]
+      }
+    },
+    {
+      "name": "spotlight",
+      "type": "registry:ui",
+      "title": "Spotlight",
+      "description": "A soft light that follows the pointer across a section and drifts back to rest when it leaves. It moves without re-rendering React, and stays at rest on touch and under reduced motion.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "backgrounds"
+      ],
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/spotlight/spotlight.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/spotlight/spotlight.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/spotlight",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "backgrounds",
+        "keywords": [
+          "background",
+          "spotlight",
+          "cursor glow",
+          "pointer follow",
+          "hover light",
+          "hero background"
         ]
       }
     },
@@ -5941,6 +6986,154 @@
           "form",
           "setting",
           "shadcn switch"
+        ]
+      }
+    },
+    {
+      "name": "table",
+      "type": "registry:ui",
+      "title": "Table",
+      "description": "A spreadsheet-style grid that renders only the rows in view, so a thousand rows scroll like ten. Columns resize and rearrange, cells and headers edit in place, and rows and columns are added and removed from their own menus.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "data-display"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/table/table.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/table/table.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/checkbox/checkbox.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/checkbox/checkbox.tsx"
+        },
+        {
+          "path": "registry/components/dropdown/dropdown.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/dropdown/dropdown.tsx"
+        },
+        {
+          "path": "registry/components/skeleton/skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/skeleton/skeleton.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/table",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "data-display",
+        "keywords": [
+          "table",
+          "data grid",
+          "spreadsheet",
+          "virtualized table",
+          "editable table",
+          "resizable columns",
+          "infinite scroll"
+        ]
+      }
+    },
+    {
+      "name": "table-infinite-scroll",
+      "type": "registry:ui",
+      "title": "Table: Infinite scroll",
+      "description": "A read-only event log that fetches the next page as you near the bottom, with skeleton rows while it loads.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "data-display"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/table/examples/infinite-scroll.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/table/examples/infinite-scroll.tsx"
+        },
+        {
+          "path": "registry/components/table/table.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/table/table.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/checkbox/checkbox.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/checkbox/checkbox.tsx"
+        },
+        {
+          "path": "registry/components/dropdown/dropdown.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/dropdown/dropdown.tsx"
+        },
+        {
+          "path": "registry/components/skeleton/skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/skeleton/skeleton.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/table#infinite-scroll",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "data-display",
+        "keywords": [
+          "table",
+          "data grid",
+          "spreadsheet",
+          "virtualized table",
+          "editable table",
+          "resizable columns",
+          "infinite scroll",
+          "infinite scroll"
         ]
       }
     },
@@ -6688,6 +7881,139 @@
       }
     },
     {
+      "name": "tour",
+      "type": "registry:ui",
+      "title": "Tour",
+      "description": "A guided tour: a spotlight cut out of the page and a card beside it, which travel together on one spring from step to step. Steps target an element by selector or ref, flip to whichever side has room, dock to an edge on narrow screens and fall back to a centred card when there is nothing to point at.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "overlays"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/tour/tour.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tour/tour.tsx"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/tour",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "overlays",
+        "keywords": [
+          "tour",
+          "product tour",
+          "onboarding",
+          "walkthrough",
+          "spotlight",
+          "coach marks",
+          "guided tour"
+        ]
+      }
+    },
+    {
+      "name": "tour-welcome",
+      "type": "registry:ui",
+      "title": "Tour: Welcome",
+      "description": "A dialog that offers the tour first, and starts it once the dialog has finished closing.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "overlays"
+      ],
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/tour/examples/welcome.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tour/examples/welcome.tsx"
+        },
+        {
+          "path": "registry/components/button/button.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/button/button.tsx"
+        },
+        {
+          "path": "registry/components/dialog/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/dialog/dialog.tsx"
+        },
+        {
+          "path": "registry/components/tour/tour.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tour/tour.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        },
+        {
+          "path": "registry/lib/as-child.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/as-child.ts"
+        },
+        {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/tour#welcome",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "overlays",
+        "keywords": [
+          "tour",
+          "product tour",
+          "onboarding",
+          "walkthrough",
+          "spotlight",
+          "coach marks",
+          "guided tour",
+          "welcome"
+        ]
+      }
+    },
+    {
       "name": "trace",
       "type": "registry:ui",
       "title": "Trace",
@@ -7023,6 +8349,102 @@
       }
     },
     {
+      "name": "treemap",
+      "type": "registry:ui",
+      "title": "Treemap",
+      "description": "A squarified treemap for hierarchical totals: spend by service, bundle size by package. Zoom into any group with one camera move and step back out by the breadcrumb, Backspace or Escape.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "data-display"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/treemap/treemap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/treemap/treemap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/treemap",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "data-display",
+        "keywords": [
+          "treemap",
+          "tree map",
+          "hierarchy",
+          "part to whole",
+          "drill down",
+          "disk usage",
+          "bundle size",
+          "chart"
+        ]
+      }
+    },
+    {
+      "name": "treemap-nested",
+      "type": "registry:ui",
+      "title": "Treemap: Nested groups",
+      "description": "Bundle size by package and file, two levels drawn at once with each package outlined around its files.",
+      "author": "Forme UI <hello@formeui.com>",
+      "categories": [
+        "data-display"
+      ],
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://formeui.com/r/forme-foundation.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/treemap/examples/nested.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/treemap/examples/nested.tsx"
+        },
+        {
+          "path": "registry/components/treemap/treemap.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/treemap/treemap.tsx"
+        },
+        {
+          "path": "registry/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/cn.ts"
+        }
+      ],
+      "docs": "Docs and live preview: https://formeui.com/components/treemap#nested",
+      "meta": {
+        "tier": "free",
+        "kind": "component",
+        "category": "data-display",
+        "keywords": [
+          "treemap",
+          "tree map",
+          "hierarchy",
+          "part to whole",
+          "drill down",
+          "disk usage",
+          "bundle size",
+          "chart",
+          "nested groups"
+        ]
+      }
+    },
+    {
       "name": "voice-button",
       "type": "registry:ui",
       "title": "Voice Button",
@@ -7336,7 +8758,7 @@
       "name": "dashboard",
       "type": "registry:block",
       "title": "Dashboard",
-      "description": "A full application screen that works with no props: a workspace switcher and nav that fold into a drawer on narrow containers, search on /, notifications, a theme toggle, KPI stats, a revenue chart with range and period delta, channels and plan mix, a selectable invoice table with row actions and undo, payouts and an activity feed.",
+      "description": "A full application screen that works with no props: a workspace switcher and nav that collapse to an icon rail and open as a sheet on narrow containers, search on /, notifications, a theme toggle, KPI stats, a revenue chart with range and period delta, channels and plan mix, a selectable invoice table with row actions and undo, payouts and an activity feed.",
       "author": "Forme UI <hello@formeui.com>",
       "categories": [
         "saas"
@@ -7403,14 +8825,14 @@
           "target": "@components/forme/donut-chart/donut-chart.tsx"
         },
         {
-          "path": "registry/components/drawer/drawer.tsx",
-          "type": "registry:component",
-          "target": "@components/forme/drawer/drawer.tsx"
-        },
-        {
           "path": "registry/components/dropdown/dropdown.tsx",
           "type": "registry:component",
           "target": "@components/forme/dropdown/dropdown.tsx"
+        },
+        {
+          "path": "registry/components/sidebar/sidebar.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/sidebar/sidebar.tsx"
         },
         {
           "path": "registry/components/empty-state/empty-state.tsx",
@@ -7491,6 +8913,11 @@
           "path": "registry/lib/as-child.ts",
           "type": "registry:lib",
           "target": "@components/forme/lib/as-child.ts"
+        },
+        {
+          "path": "registry/components/tooltip/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/tooltip/tooltip.tsx"
         }
       ],
       "docs": "Docs and live preview: https://formeui.com/templates/dashboard",

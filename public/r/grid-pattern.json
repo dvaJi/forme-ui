@@ -1,0 +1,45 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "grid-pattern",
+  "type": "registry:ui",
+  "title": "Grid Pattern",
+  "description": "A hairline grid behind content, with any squares you name filled in. One SVG pattern tile repeated by the browser, so it renders on the server and costs no JavaScript.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "backgrounds"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/grid-pattern/grid-pattern.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/grid-pattern/grid-pattern.tsx",
+      "content": "import { useId, type ComponentProps } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface GridPatternProps extends Omit<ComponentProps<\"svg\">, \"children\"> {\n  /** Side of each grid square, in pixels. */\n  cellSize?: number;\n  /** Squares to fill, as [column, row] from the top left. Filled in `currentColor`. */\n  cells?: readonly (readonly [number, number])[];\n  /** Dashes the grid lines, as an SVG dash array such as \"4 2\". */\n  dashed?: string;\n  /** Fades the grid out towards the edges, so content in the middle reads first. */\n  fade?: boolean;\n}\n\n/**\n * A hairline grid behind content, with a few squares filled if you want them:\n * a hero, a feature band, a blueprint-like section.\n *\n * The lines are one SVG pattern tile repeated by the browser, so it renders on\n * the server and costs no JavaScript. Lines take `border`; filled squares take\n * `currentColor` at a whisper, so a text token tints them.\n */\nexport function GridPattern({\n  cellSize = 40,\n  cells = [],\n  dashed,\n  fade = true,\n  className,\n  ...props\n}: GridPatternProps) {\n  const id = useId();\n  return (\n    <svg\n      aria-hidden=\"true\"\n      data-slot=\"grid-pattern\"\n      className={cn(\n        \"pointer-events-none absolute inset-0 size-full text-muted-foreground\",\n        fade && \"[mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]\",\n        className,\n      )}\n      {...props}\n    >\n      <defs>\n        <pattern id={id} width={cellSize} height={cellSize} patternUnits=\"userSpaceOnUse\">\n          {/* The top and left edge of each tile: the grid is these, repeated. */}\n          <path\n            d={`M.5 ${cellSize}V.5H${cellSize}`}\n            fill=\"none\"\n            stroke=\"var(--border)\"\n            strokeDasharray={dashed}\n          />\n        </pattern>\n      </defs>\n      <rect width=\"100%\" height=\"100%\" fill={`url(#${id})`} />\n      {cells.map(([column, row]) => (\n        <rect\n          key={`${column}:${row}`}\n          x={column * cellSize + 1}\n          y={row * cellSize + 1}\n          width={cellSize - 1}\n          height={cellSize - 1}\n          fill=\"currentColor\"\n          fillOpacity={0.12}\n        />\n      ))}\n    </svg>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/grid-pattern",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "backgrounds",
+    "keywords": [
+      "background",
+      "grid",
+      "grid pattern",
+      "blueprint",
+      "graph paper",
+      "hero background"
+    ]
+  }
+}

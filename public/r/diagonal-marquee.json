@@ -1,0 +1,47 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "diagonal-marquee",
+  "type": "registry:ui",
+  "title": "Diagonal Marquee",
+  "description": "A tilted wall of images in rows that scroll forever, alternating direction, for a portfolio, a showcase or the backdrop to a hero. It pauses on hover, screen readers hear each image once, and reduced motion holds it still. Pure CSS.",
+  "author": "Forme UI <hello@formeui.com>",
+  "categories": [
+    "motion"
+  ],
+  "dependencies": [
+    "cn"
+  ],
+  "registryDependencies": [
+    "https://formeui.com/r/forme-foundation.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/diagonal-marquee/diagonal-marquee.tsx",
+      "type": "registry:component",
+      "target": "@components/forme/diagonal-marquee/diagonal-marquee.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\";\n\nimport { cn } from \"../lib/cn\";\n\nexport interface DiagonalMarqueeItem {\n  src: string;\n  /** Describes the image. Read once, in a list, by assistive technology. */\n  alt: string;\n}\n\nexport interface DiagonalMarqueeProps extends Omit<ComponentProps<\"div\">, \"children\"> {\n  items: readonly DiagonalMarqueeItem[];\n  /** Accessible name for the region. */\n  label: string;\n  /** Tilt of the wall in degrees. Negative rises to the right. */\n  angle?: number;\n  rows?: number;\n  /** Seconds for one loop of the first row. The others vary around it so the wall never moves in step. */\n  duration?: number;\n  /** Rows alternate direction. Off, every row travels the same way. */\n  alternate?: boolean;\n  /** Fades the top and bottom edges into whatever is behind. */\n  fade?: boolean;\n  /** Content laid over the centre of the wall, such as a hero headline. */\n  children?: ReactNode;\n}\n\n// Each copy needs to be wider than the tilted wall, or a gap opens at the seam.\n// Twelve tiles cover a wall of 160% on any screen up to about 2000px.\nconst MIN_TILES = 12;\n// Deterministic speed offsets, so rows drift apart without random hydration drift.\nconst PACE = [1, 1.18, 0.9, 1.1, 0.96];\n\n/**\n * A tilted wall of images in rows that scroll forever, alternating direction:\n * a portfolio, a showcase, the backdrop to a hero.\n *\n * Each row is the Marquee technique — two copies of the track sliding by exactly\n * one copy — on a wall rotated and oversized so its ends never show. Rows start\n * at different images so neighbours never line up. The wall is decoration to\n * assistive technology, which reads the images once as a list instead. It pauses\n * on hover, and stands still under reduced motion. A server component: the motion\n * is CSS, so it costs no JavaScript.\n */\nexport function DiagonalMarquee({\n  items,\n  label,\n  angle = -12,\n  rows = 5,\n  duration = 60,\n  alternate = true,\n  fade = true,\n  className,\n  children,\n  ...props\n}: DiagonalMarqueeProps) {\n  const repeats = items.length ? Math.ceil(MIN_TILES / items.length) : 0;\n  const track = Array.from({ length: repeats }, () => items).flat();\n  const rowCount = Math.max(1, Math.floor(rows));\n\n  return (\n    <div\n      role=\"region\"\n      aria-label={label}\n      data-slot=\"diagonal-marquee\"\n      className={cn(\"@container relative h-[26rem] overflow-hidden\", className)}\n      {...props}\n    >\n      <div\n        aria-hidden=\"true\"\n        className={cn(\n          \"absolute inset-0\",\n          fade &&\n            \"[mask-image:linear-gradient(to_bottom,transparent,#000_22%,#000_78%,transparent)]\",\n        )}\n      >\n        <div\n          className=\"group/wall absolute top-1/2 left-1/2 flex w-[160%] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 @3xl:gap-4\"\n          style={{ rotate: `${angle}deg` }}\n        >\n          {Array.from({ length: rowCount }, (_, row) => {\n            // Start each row a little further along the list than the one above.\n            const shift = track.length ? (row * 3) % track.length : 0;\n            const tiles = [...track.slice(shift), ...track.slice(0, shift)];\n            return (\n              <div key={row} className=\"flex\">\n                {[0, 1].map((copy) => (\n                  <div\n                    key={copy}\n                    className={cn(\n                      \"flex shrink-0 gap-3 pe-3 @3xl:gap-4 @3xl:pe-4\",\n                      \"animate-[marquee_var(--row-duration)_linear_infinite] group-hover/wall:[animation-play-state:paused] motion-reduce:animate-none\",\n                      alternate && row % 2 === 1 && \"[animation-direction:reverse]\",\n                    )}\n                    style={{\n                      [\"--row-duration\" as string]: `${duration * PACE[row % PACE.length]!}s`,\n                    }}\n                  >\n                    {tiles.map((item, position) => (\n                      <div\n                        // oxlint-disable-next-line react/no-array-index-key\n                        key={position}\n                        className=\"aspect-[4/3] w-40 shrink-0 overflow-hidden rounded-xl bg-muted @3xl:w-60\"\n                      >\n                        <img\n                          src={item.src}\n                          alt=\"\"\n                          loading=\"lazy\"\n                          decoding=\"async\"\n                          draggable={false}\n                          className=\"size-full object-cover select-none\"\n                        />\n                      </div>\n                    ))}\n                  </div>\n                ))}\n              </div>\n            );\n          })}\n        </div>\n      </div>\n\n      <ul className=\"sr-only\">\n        {items.map((item, position) => (\n          // oxlint-disable-next-line react/no-array-index-key\n          <li key={position}>{item.alt}</li>\n        ))}\n      </ul>\n\n      {children != null ? (\n        // The overlay lets the pointer through to the wall, except on its own content.\n        <div className=\"pointer-events-none relative flex h-full items-center justify-center p-6 [&>*]:pointer-events-auto\">\n          {children}\n        </div>\n      ) : null}\n    </div>\n  );\n}\n"
+    },
+    {
+      "path": "registry/lib/cn.ts",
+      "type": "registry:lib",
+      "target": "@components/forme/lib/cn.ts",
+      "content": "import { createCn } from \"cn/config\";\n\n/**\n * Forme's type styles, so tailwind-merge stops treating them as colours.\n *\n * The bug this prevents, which was live in this file for a while and is\n * invisible in the source: `tailwind-merge` has no view of a Tailwind theme. Any\n * `text-*` utility it does not recognise as one of Tailwind's built-in font sizes\n * is assumed to be a text **colour**. So on a button whose classes were\n * `p-2 text-body bg-button-primary text-white`, it saw two text-colours, applied\n * last-write-wins, and silently dropped `text-body`. The class was in the source,\n * the utility was in the stylesheet, the DOM had it on the element — and the\n * button rendered at 16px instead of 14px. Nothing errored.\n *\n * Registering them under `font-size` is the fix, and every name added to\n * typography.css has to be added here too. That duplication is the price: the\n * alternative is a type utility that a caller can delete by accident.\n *\n * If you rename or add a type style in foundation.css, mirror it in this list.\n */\nconst TEXT_FAMILIES = [\n  \"body\",\n  \"body-2\",\n  \"caption-1\",\n  \"caption-2\",\n  \"title-1\",\n  \"title-2\",\n  \"title-3\",\n  \"headline\",\n] as const;\n\nconst TEXT_WEIGHTS = [\"regular\", \"medium\", \"semibold\", \"bold\"] as const;\n\nconst TEXT_STYLES = TEXT_FAMILIES.flatMap((family) =>\n  TEXT_WEIGHTS.map((weight) => `${family}-${weight}`),\n);\n\nexport const cn = createCn({\n  extend: {\n    classGroups: {\n      \"font-size\": [{ text: TEXT_STYLES }],\n    },\n  },\n});\n"
+    }
+  ],
+  "docs": "Docs and live preview: https://formeui.com/components/diagonal-marquee",
+  "meta": {
+    "tier": "free",
+    "kind": "component",
+    "category": "motion",
+    "keywords": [
+      "marquee",
+      "diagonal",
+      "carousel",
+      "image wall",
+      "gallery",
+      "showcase",
+      "hero background",
+      "infinite scroll"
+    ]
+  }
+}
