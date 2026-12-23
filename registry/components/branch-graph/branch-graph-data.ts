@@ -1,204 +1,121 @@
-import { duration } from "../../lib/motion";
+import type { Branch, Commit, PullRequest } from "./branch-graph-layout";
 
-export interface CommitAuthor {
-  name: string;
-  /** Optional image URL. Without one the row shows initials. */
-  avatar?: string;
-}
+const PRIYA = { name: "Priya Raman" };
+const TOMAS = { name: "Tomás Herrera" };
+const INGRID = { name: "Ingrid Solberg" };
 
-export interface Commit {
-  id: string;
-  hash: string;
-  message: string;
-  body?: string;
-  branch: string;
-  parents: string[];
-  author: CommitAuthor;
-  date: string;
-  additions?: number;
-  deletions?: number;
-  files?: number;
-}
+export const DEFAULT_BRANCHES: Branch[] = [
+  { name: "main" },
+  { name: "usage-billing" },
+  { name: "webhook-retry" },
+];
 
-export interface Branch {
-  name: string;
-  /** CSS colour for this branch's lane. Defaults to the chart ramp. */
-  color?: string;
-}
-
-export interface PullRequest {
-  number: number;
-  title: string;
-  branch: string;
-}
-
-export const STRATEGIES = ["open", "merge", "rebase", "squash"] as const;
-
-export type Strategy = (typeof STRATEGIES)[number];
-
-export const STRATEGY_LABELS: Record<Strategy, string> = {
-  open: "Before",
-  merge: "Merge",
-  rebase: "Rebase",
-  squash: "Squash",
+export const DEFAULT_PULL_REQUEST: PullRequest = {
+  number: 1284,
+  title: "Usage-based billing",
+  branch: "usage-billing",
 };
 
-/** The order autoplay walks: show the divergence, then resolve it three ways. */
-export const AUTOPLAY_ORDER: Strategy[] = ["open", "rebase", "merge", "squash"];
-
-export const MERGE_ID = "__merge";
-export const SQUASH_ID = "__squash";
-
-/**
- * Lane colours. The first lane is the base branch and follows `accent` (or the
- * first chart colour); the rest come from the chart ramp, which is what the
- * ramp is for — categorical series that stay apart in either theme.
- */
-export const LANE_COLORS = [
-  "var(--bg-base)",
-  "var(--chart-2)",
-  "var(--chart-4)",
-  "var(--chart-3)",
-] as const;
-
-/**
- * Seconds. `intro` is the whole cascade of the first appearance, split across
- * the rows, so it has no house token of its own; the rest are the house steps.
- */
-export const MOTION = {
-  intro: 0.1,
-  fast: duration.fast,
-  standard: duration.standard,
-  morph: duration.modal,
-};
-
-export const ROW_HEIGHT = 44;
-export const LANE_STEP = 18;
-export const NODE_X_START = 22;
-export const ROW_Y_START = 6;
-export const STAGE_BOTTOM_PADDING = 12;
-
-// The sample authors carry no avatar URL on purpose: the initials fall back
-// rather than pointing at an image the consumer's app does not have.
-const AUTHORS = {
-  chloe: { name: "Chloe Nguyen" },
-  daniel: { name: "Daniel Kim" },
-  sofia: { name: "Sofia Ramirez" },
-  marcus: { name: "Marcus Johnson" },
-} satisfies Record<string, CommitAuthor>;
-
-export const SAMPLE_COMMITS: Commit[] = [
+export const DEFAULT_COMMITS: Commit[] = [
   {
-    id: "f3",
-    hash: "9f2c1ab",
-    message: "Save cards",
-    body: "Stores a customer id on the first purchase and offers saved cards on the next visit.",
-    branch: "feat/checkout",
-    parents: ["f2"],
-    author: AUTHORS.chloe,
-    date: "2 hours ago",
-    additions: 184,
-    deletions: 32,
-    files: 6,
-  },
-  {
-    id: "m4",
-    hash: "4e81d07",
-    message: "Update SDK",
-    body: "Picks up the new payment element and drops a deprecated option.",
+    id: "main-4",
+    hash: "b81f0c4",
+    message: "Cache plan lookups at the edge",
+    body: "Plans change a few times a year and were read on every request.",
     branch: "main",
-    parents: ["m3"],
-    author: AUTHORS.daniel,
-    date: "5 hours ago",
-    additions: 12,
-    deletions: 12,
-    files: 2,
-  },
-  {
-    id: "f2",
-    hash: "c7a3e52",
-    message: "Add Apple Pay button",
-    body: "Shows the Apple Pay sheet when the browser supports it and falls back to the card form.",
-    branch: "feat/checkout",
-    parents: ["f1"],
-    author: AUTHORS.chloe,
-    date: "Yesterday",
-    additions: 96,
-    deletions: 8,
-    files: 4,
-  },
-  {
-    id: "m3",
-    hash: "2d9b6f4",
-    message: "Merge rounding fix",
-    branch: "main",
-    parents: ["m2", "x1"],
-    author: AUTHORS.sofia,
-    date: "Yesterday",
-    additions: 18,
-    deletions: 6,
+    parents: ["main-3"],
+    author: TOMAS,
+    date: "1h ago",
+    additions: 46,
+    deletions: 19,
     files: 3,
   },
   {
-    id: "x1",
-    hash: "a15e3c9",
-    message: "Round tax per line item",
-    body: "Totals now match the invoice when a cart mixes tax rates.",
-    branch: "fix/rounding",
-    parents: ["m2"],
-    author: AUTHORS.sofia,
-    date: "2 days ago",
-    additions: 18,
-    deletions: 6,
-    files: 3,
-  },
-  {
-    id: "f1",
-    hash: "6b04d8e",
-    message: "Split payment step",
-    body: "Splits the single checkout page into address, payment, and review steps.",
-    branch: "feat/checkout",
-    parents: ["m2"],
-    author: AUTHORS.chloe,
-    date: "2 days ago",
-    additions: 241,
-    deletions: 117,
-    files: 9,
-  },
-  {
-    id: "m2",
-    hash: "e3c72a0",
-    message: "Add order summary",
-    branch: "main",
-    parents: ["m1"],
-    author: AUTHORS.marcus,
-    date: "3 days ago",
-    additions: 132,
-    deletions: 14,
+    id: "usage-3",
+    hash: "5d3ea97",
+    message: "Show usage on the invoice",
+    body: "One line per meter, with the included amount and the overage side by side.",
+    branch: "usage-billing",
+    parents: ["usage-2"],
+    author: PRIYA,
+    date: "3h ago",
+    additions: 128,
+    deletions: 24,
     files: 5,
   },
   {
-    id: "m1",
-    hash: "0f5d9b3",
-    message: "Ship checkout v1",
+    id: "usage-2",
+    hash: "e07b6d2",
+    message: "Charge overage at cycle end",
+    body: "Closes the period first, so a late event lands on the next invoice instead of changing this one.",
+    branch: "usage-billing",
+    parents: ["usage-1"],
+    author: PRIYA,
+    date: "6h ago",
+    additions: 212,
+    deletions: 37,
+    files: 8,
+  },
+  {
+    id: "main-3",
+    hash: "93c4a1e",
+    message: "Merge webhook-retry",
+    branch: "main",
+    parents: ["main-2", "retry-1"],
+    author: INGRID,
+    date: "1d ago",
+    additions: 74,
+    deletions: 11,
+    files: 4,
+  },
+  {
+    id: "retry-1",
+    hash: "2fa8d50",
+    message: "Retry failed webhooks with backoff",
+    body: "Five attempts over an hour, then the endpoint is marked unhealthy and its owner is emailed.",
+    branch: "webhook-retry",
+    parents: ["main-2"],
+    author: INGRID,
+    date: "1d ago",
+    additions: 74,
+    deletions: 11,
+    files: 4,
+  },
+  {
+    id: "usage-1",
+    hash: "c6192bf",
+    message: "Meter API calls per workspace",
+    body: "Counts are written in batches of a thousand, keyed so a replay never counts twice.",
+    branch: "usage-billing",
+    parents: ["main-2"],
+    author: PRIYA,
+    date: "2d ago",
+    additions: 305,
+    deletions: 42,
+    files: 11,
+  },
+  {
+    id: "main-2",
+    hash: "7a40ef8",
+    message: "Let admins download past invoices",
+    branch: "main",
+    parents: ["main-1"],
+    author: TOMAS,
+    date: "4d ago",
+    additions: 91,
+    deletions: 6,
+    files: 4,
+  },
+  {
+    id: "main-1",
+    hash: "18d5c3b",
+    message: "Move billing to its own service",
     branch: "main",
     parents: [],
-    author: AUTHORS.marcus,
-    date: "4 days ago",
-    additions: 410,
-    deletions: 0,
-    files: 12,
+    author: INGRID,
+    date: "6d ago",
+    additions: 684,
+    deletions: 530,
+    files: 27,
   },
 ];
-
-export const SAMPLE_BRANCHES: Branch[] = [
-  { name: "main" },
-  { name: "feat/checkout" },
-  { name: "fix/rounding" },
-];
-
-export const SAMPLE_PULL_REQUEST: PullRequest = {
-  number: 482,
-  title: "Checkout redesign",
-  branch: "feat/checkout",
-};

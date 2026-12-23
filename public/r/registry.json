@@ -2269,14 +2269,14 @@
       "name": "branch-graph",
       "type": "registry:ui",
       "title": "Branch graph",
-      "description": "A git commit history as an animated graph: commits sit in lanes, edges draw between parent and child, and four previews — before, merge, rebase, squash — show how a pull request lands. Hover or arrow through the history for details.",
+      "description": "A pull request's commit history, and what it becomes under a merge, a rebase or a squash. Switching strategy moves the same commits to their new places, and selecting one shows its details below.",
       "author": "Forme UI <hello@formeui.com>",
       "categories": [
         "data-display"
       ],
       "dependencies": [
+        "@base-ui/react",
         "cn",
-        "lucide-react",
         "motion"
       ],
       "registryDependencies": [
@@ -2294,14 +2294,24 @@
           "target": "@components/forme/lib/cn.ts"
         },
         {
+          "path": "registry/lib/motion.ts",
+          "type": "registry:lib",
+          "target": "@components/forme/lib/motion.ts"
+        },
+        {
+          "path": "registry/components/avatar/avatar.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/avatar/avatar.tsx"
+        },
+        {
+          "path": "registry/components/number-flow/number-flow.tsx",
+          "type": "registry:component",
+          "target": "@components/forme/number-flow/number-flow.tsx"
+        },
+        {
           "path": "registry/components/segmented-control/segmented-control.tsx",
           "type": "registry:component",
           "target": "@components/forme/segmented-control/segmented-control.tsx"
-        },
-        {
-          "path": "registry/components/branch-graph/branch-graph-parts.tsx",
-          "type": "registry:component",
-          "target": "@components/forme/branch-graph/branch-graph-parts.tsx"
         },
         {
           "path": "registry/components/branch-graph/branch-graph-data.ts",
@@ -2309,24 +2319,9 @@
           "target": "@components/forme/branch-graph/branch-graph-data.ts"
         },
         {
-          "path": "registry/components/branch-graph/branch-graph-math.ts",
+          "path": "registry/components/branch-graph/branch-graph-layout.ts",
           "type": "registry:component",
-          "target": "@components/forme/branch-graph/branch-graph-math.ts"
-        },
-        {
-          "path": "registry/components/branch-graph/branch-graph-model.ts",
-          "type": "registry:component",
-          "target": "@components/forme/branch-graph/branch-graph-model.ts"
-        },
-        {
-          "path": "registry/components/branch-graph/branch-graph-motion.ts",
-          "type": "registry:component",
-          "target": "@components/forme/branch-graph/branch-graph-motion.ts"
-        },
-        {
-          "path": "registry/lib/motion.ts",
-          "type": "registry:lib",
-          "target": "@components/forme/lib/motion.ts"
+          "target": "@components/forme/branch-graph/branch-graph-layout.ts"
         }
       ],
       "docs": "Docs and live preview: https://formeui.com/components/branch-graph",

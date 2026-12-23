@@ -16,6 +16,8 @@ export const ease = {
   exit: [0.4, 0, 1, 1],
   /** For a dialog or drawer. `--ease-modal`. */
   modal: [0.32, 0.72, 0, 1],
+  /** For something moving or morphing in place. `--ease-draw`. */
+  draw: [0.65, 0, 0.35, 1],
 } as const;
 
 export const duration = {

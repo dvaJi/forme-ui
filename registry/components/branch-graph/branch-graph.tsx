@@ -1,1007 +1,416 @@
 "use client";
 
-import { GitBranch } from "lucide-react";
-import { useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useId, useMemo, useState } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 
 import { cn } from "../../lib/cn";
+import { duration, ease } from "../../lib/motion";
+import { Avatar, AvatarFallback, AvatarImage, avatarInitials } from "../avatar/avatar";
+import { NumberFlow } from "../number-flow/number-flow";
 import { SegmentedControl } from "../segmented-control/segmented-control";
-import { CommitCard, CommitRow, GraphSvg } from "./branch-graph-parts";
-import {
-  AUTOPLAY_ORDER,
-  LANE_STEP,
-  MOTION,
-  ROW_HEIGHT,
-  ROW_Y_START,
-  SAMPLE_BRANCHES,
-  SAMPLE_COMMITS,
-  SAMPLE_PULL_REQUEST,
-  STAGE_BOTTOM_PADDING,
-  STRATEGIES,
-  STRATEGY_LABELS,
-  type Branch,
-  type Commit,
-  type PullRequest,
-  type Strategy,
-} from "./branch-graph-data";
-import { clamp, easeEnter, easeInOutCubic, lerp, round2 } from "./branch-graph-math";
-import { buildBranchGraphModel, type BranchGraphModel } from "./branch-graph-model";
-import {
-  advanceEdge,
-  advanceNode,
-  edgePath,
-  nodeEnd,
-  nodeX,
-  nodeY,
-  type GraphEdgeState,
-  type GraphNodeState,
-  type NodeKind,
-} from "./branch-graph-motion";
+import { DEFAULT_BRANCHES, DEFAULT_COMMITS, DEFAULT_PULL_REQUEST } from "./branch-graph-data";
+import { branchColor, layoutFor, plural, withResults } from "./branch-graph-layout";
+import type { Branch, Commit, PullRequest, Strategy } from "./branch-graph-layout";
 
-export type { Branch, Commit, PullRequest, Strategy } from "./branch-graph-data";
+export type { Branch, Commit, PullRequest, Strategy } from "./branch-graph-layout";
 
-export interface BranchGraphProps {
-  /** Newest first. Default: the sample checkout history (8 commits, 3 branches). */
-  commits?: readonly Commit[];
-  /** Lanes in order; the first is the base branch. */
-  branches?: readonly Branch[];
-  /** The pull request whose branch is compared against the base. */
-  pullRequest?: PullRequest;
-  /** Controlled strategy. Takes precedence over `defaultStrategy`. */
-  strategy?: Strategy;
-  /** The strategy shown first when uncontrolled. Default "open". */
-  defaultStrategy?: Strategy;
-  /** Called when the reader (or autoplay) switches strategy. */
-  onStrategyChange?: (strategy: Strategy) => void;
-  /** Which previews to offer. Default: all four — before, merge, rebase, squash. */
-  strategies?: readonly Strategy[];
-  /** Heading text. Defaults to the pull request title; pass `""` to hide it. */
-  title?: string;
-  /** Cycle through the previews while idle. Default true. */
-  autoplay?: boolean;
-  /** Playback rate multiplier; 0 or less renders each layout instantly. Default 1. */
-  speed?: number;
-  /** Pause autoplay without turning it off. */
-  paused?: boolean;
-  /** CSS colour for the base branch lane. Default: the first chart colour. */
-  accent?: string;
-  /** Accessible name for the graph as a whole. */
-  label?: string;
-  className?: string;
-  style?: CSSProperties;
-}
+const STRATEGY_LABELS: Record<Strategy, string> = {
+  open: "Before",
+  merge: "Merge",
+  rebase: "Rebase",
+  squash: "Squash",
+};
+const ALL_STRATEGIES: readonly Strategy[] = ["open", "merge", "rebase", "squash"];
 
-type HeightState = { from: number; to: number; t0: number; dur: number; v: number };
+const ROW = 36;
+const LANE = 16;
+const FIRST_LANE = 26;
+const CORNER = 8;
 
-interface EngineState {
-  clock: number;
-  nodes: Map<string, GraphNodeState>;
-  edges: Map<string, GraphEdgeState>;
-  height: HeightState;
-  busyUntil: number;
-  introduced: boolean;
-  shown: Strategy | null;
-  model: BranchGraphModel | null;
-  visible: boolean;
-  raf: number;
-  last: number;
-  hovering: boolean;
-  touched: boolean;
-  card: { y: number; open: boolean; h: number };
-  active: string | null;
-}
+const laneX = (lane: number) => FIRST_LANE + lane * LANE;
+const rowY = (row: number) => row * ROW + ROW / 2;
 
-interface EngineParams {
-  speed: number;
-  reduced: boolean;
-  paused: boolean;
-  autoplay: boolean;
-  controlled: boolean;
-  strategy: Strategy;
-  offered: Strategy[];
-}
-
-function setAttrCached(
-  cache: WeakMap<Element, Record<string, string>>,
-  element: Element,
-  name: string,
-  value: string,
-  asAttribute: boolean,
-) {
-  let entry = cache.get(element);
-  if (!entry) {
-    entry = {};
-    cache.set(element, entry);
-  }
-  if (entry[name] === value) return;
-  entry[name] = value;
-  if (asAttribute) element.setAttribute(name, value);
-  else (element as HTMLElement | SVGElement).style.setProperty(name, value);
+interface Point {
+  x: number;
+  y: number;
 }
 
 /**
- * A git history as an animated graph: one row per commit, a lane per branch,
- * and four previews of the same pull request.
+ * Parent to child with one rounded corner. A branch leaves its parent sideways
+ * and then climbs; a merge climbs first and enters the child sideways. Every
+ * path has the same commands, straight ones included, so any edge can morph
+ * into any other.
+ */
+function edgePath(parent: Point, child: Point, merge: boolean) {
+  const corner = merge ? { x: parent.x, y: child.y } : { x: child.x, y: parent.y };
+  const across = Math.sign(child.x - parent.x) * CORNER;
+  const up = across ? CORNER : 0;
+  const before = merge ? { x: corner.x, y: corner.y + up } : { x: corner.x - across, y: corner.y };
+  const after = merge ? { x: corner.x + across, y: corner.y } : { x: corner.x, y: corner.y - up };
+  return `M ${parent.x} ${parent.y} L ${before.x} ${before.y} Q ${corner.x} ${corner.y} ${after.x} ${after.y} L ${child.x} ${child.y}`;
+}
+
+export interface BranchGraphProps extends Omit<ComponentProps<"section">, "title" | "children"> {
+  /** The history, newest first. */
+  commits?: readonly Commit[];
+  /** One lane each, in order. The first is the base branch. */
+  branches?: readonly Branch[];
+  /** The pull request whose landing is previewed. */
+  pullRequest?: PullRequest;
+  /** Controlled strategy. */
+  strategy?: Strategy;
+  defaultStrategy?: Strategy;
+  onStrategyChange?: (strategy: Strategy) => void;
+  /** The previews to offer. Leave out the ones the repository does not allow. */
+  strategies?: readonly Strategy[];
+}
+
+/**
+ * A pull request's history, and what it becomes under each way of landing it.
  *
- * **The animation is a small engine, not a set of CSS transitions.** Each commit
- * is a state — where it is, where it is going, how it gets there — and a single
- * `requestAnimationFrame` loop advances every node, edge and row by writing
- * attributes and inline styles straight onto the DOM. That is the only way to
- * have a row fly from lane 1 to lane 0 while its edge redraws and its hash
- * flashes in the same frame without re-rendering React at 60fps. React owns the
- * elements; the engine owns what happens to them after they mount.
+ * Each strategy is a plain layout of the same commits (`branch-graph-layout.ts`),
+ * and this file draws one layout. Every commit and edge stays mounted, so
+ * changing strategy only changes numbers and Motion carries each piece to its
+ * new place: a rebase lifts the branch off its old parent and plants it on the
+ * new one. A commit missing from a layout waits, unseen, at the top of the base
+ * lane, which is where the commit replacing it lands. That is all a squash is.
  *
- * **The four strategies are four layouts of one model**, so switching never
- * edits history — it interpolates from the old layout to the new one.
- *
- * **Nothing animates off screen or without being asked.** An IntersectionObserver
- * starts the engine when the graph scrolls into view, `visibilitychange` resumes
- * it when the tab returns, and reduced motion or `speed <= 0` makes every
- * transition an instant cut.
+ * Selecting a commit fills the panel below instead of opening a card over the
+ * rows, so nothing being compared is ever covered.
  */
 export function BranchGraph({
-  commits = SAMPLE_COMMITS,
-  branches = SAMPLE_BRANCHES,
-  pullRequest = SAMPLE_PULL_REQUEST,
-  strategy,
+  commits = DEFAULT_COMMITS,
+  branches = DEFAULT_BRANCHES,
+  pullRequest = DEFAULT_PULL_REQUEST,
+  strategy: controlled,
   defaultStrategy = "open",
   onStrategyChange,
-  strategies = STRATEGIES,
-  title,
-  autoplay = true,
-  speed = 1,
-  paused = false,
-  accent,
-  label,
+  strategies = ALL_STRATEGIES,
   className,
-  style,
+  ...props
 }: BranchGraphProps) {
-  const uniqueId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const reducedMotion = useReducedMotion() ?? false;
+  const id = useId();
+  const reduceMotion = useReducedMotion();
+  const [uncontrolled, setUncontrolled] = useState<Strategy>(defaultStrategy);
+  const [picked, setPicked] = useState<string | null>(null);
 
-  const model = useMemo(
-    () => buildBranchGraphModel(commits, branches, pullRequest),
+  const all = useMemo(
+    () => withResults(commits, branches, pullRequest),
     [commits, branches, pullRequest],
   );
-
-  const availableStrategies = useMemo(
-    () => strategies.filter((item) => model.available.includes(item)),
-    [strategies, model],
+  // Without commits on the branch there is nothing to land, only a history.
+  const canLand = all.length > commits.length;
+  const strategy = canLand ? (controlled ?? uncontrolled) : "open";
+  const layout = useMemo(
+    () => layoutFor(strategy, all, branches, pullRequest),
+    [strategy, all, branches, pullRequest],
   );
 
-  const [internalStrategy, setInternalStrategy] = useState<Strategy>(defaultStrategy);
-  const controlled = strategy !== undefined;
-  const requestedStrategy = strategy ?? internalStrategy;
-  const resolvedStrategy: Strategy = model.available.includes(requestedStrategy)
-    ? requestedStrategy
-    : "open";
-  const layout = model.layouts[resolvedStrategy];
+  const byId = new Map(all.map((commit) => [commit.id, commit]));
+  const rowOf = new Map(layout.order.map((commitId, row) => [commitId, row]));
+  // The top row until someone picks another, so landing the pull request shows
+  // the commit it created.
+  const selectedId = picked !== null && rowOf.has(picked) ? picked : layout.order[0];
+  const selected = selectedId === undefined ? undefined : byId.get(selectedId);
 
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const [cardAbove, setCardAbove] = useState(false);
-  const activeId = hoveredId && layout.place[hoveredId]?.vis ? hoveredId : null;
+  const point = (commitId: string): Point => {
+    const row = rowOf.get(commitId);
+    return row === undefined
+      ? { x: laneX(0), y: rowY(0) }
+      : { x: laneX(layout.lane[commitId] ?? 0), y: rowY(row) };
+  };
 
-  const rootRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const cardWrapRef = useRef<HTMLDivElement>(null);
-  const rowRefs = useRef(new Map<string, HTMLDivElement>());
-  const hashRefs = useRef(new Map<string, HTMLSpanElement>());
-  const nodeRefs = useRef(new Map<string, SVGGElement>());
-  const ringRefs = useRef(new Map<string, SVGCircleElement>());
-  const edgeRefs = useRef(new Map<string, SVGPathElement>());
-  const attrCacheRef = useRef(new WeakMap<Element, Record<string, string>>());
+  const base = branches[0]?.name ?? "main";
+  const gutter = laneX(Math.max(0, branches.length - 1)) + 20;
+  const height = layout.order.length * ROW;
+  // One tween for rows, nodes and edges. Springs would drift apart when
+  // interrupted, because a path cannot carry velocity the way a number does.
+  const travel = { duration: reduceMotion ? 0 : duration.slow, ease: ease.draw };
+  const fade = { duration: reduceMotion ? 0 : duration.fast };
+  const optionId = (commitId: string) => `${id}-${commitId}`;
 
-  const stateRef = useRef<EngineState>({
-    clock: 0,
-    nodes: new Map(),
-    edges: new Map(),
-    height: { from: 0, to: 0, t0: 0, dur: 0, v: 0 },
-    busyUntil: 0,
-    introduced: false,
-    shown: null,
-    model: null,
-    visible: false,
-    raf: 0,
-    last: 0,
-    hovering: false,
-    touched: false,
-    card: { y: 0, open: false, h: 0 },
-    active: null,
-  });
-  const tickRef = useRef<(timestamp: number) => void>(() => {});
-  const paramsRef = useRef<EngineParams>({
-    speed,
-    reduced: reducedMotion,
-    paused,
-    autoplay,
-    controlled,
-    strategy: resolvedStrategy,
-    offered: availableStrategies,
-  });
-
-  useLayoutEffect(() => {
-    paramsRef.current = {
-      speed,
-      reduced: reducedMotion,
-      paused,
-      autoplay,
-      controlled,
-      strategy: resolvedStrategy,
-      offered: availableStrategies,
-    };
-  });
-
-  const setAttr = useCallback(
-    (element: Element, name: string, value: string, asAttribute = true) => {
-      setAttrCached(attrCacheRef.current, element, name, value, asAttribute);
-    },
-    [],
-  );
-
-  const resetState = useCallback((nextModel: BranchGraphModel) => {
-    const state = stateRef.current;
-    if (state.model === nextModel) return;
-    state.model = nextModel;
-    state.nodes.clear();
-    state.edges.clear();
-
-    const openLayout = nextModel.layouts.open;
-    for (const id of nextModel.ids) {
-      const place = openLayout.place[id];
-      if (!place) continue;
-      state.nodes.set(id, {
-        fx: place.lane,
-        fy: place.row,
-        fa: 0,
-        fs: 0.35,
-        tx: place.lane,
-        ty: place.row,
-        ta: 0,
-        t0: 0,
-        dur: 0,
-        kind: "shift",
-        land: 0,
-        pulseAt: -9,
-        hashAt: 0,
-        hash: openLayout.hash[id] ?? "",
-        shown: "",
-        hv: 0,
-        x: place.lane,
-        y: place.row,
-        a: 0,
-        s: 0.35,
-        lift: 0,
-        ra: 0,
-      });
-    }
-
-    for (const edge of nextModel.edges) {
-      state.edges.set(edge.key, { fp: 0, tp: 0, t0: 0, dur: 0, linear: false, p: 0 });
-    }
-
-    state.height = {
-      from: openLayout.order.length,
-      to: openLayout.order.length,
-      t0: 0,
-      dur: 0,
-      v: openLayout.order.length,
-    };
-    state.introduced = false;
-    state.shown = null;
-  }, []);
-
-  const transitionTo = useCallback(
-    (nextModel: BranchGraphModel, nextStrategy: Strategy, instant: boolean) => {
-      const state = stateRef.current;
-      const now = state.clock;
-      const nextLayout = nextModel.layouts[nextStrategy];
-      const previousStrategy = state.shown;
-      const firstTransition = !state.introduced;
-
-      for (const node of state.nodes.values()) advanceNode(node, now);
-      for (const edge of state.edges.values()) advanceEdge(edge, now);
-
-      if (instant) {
-        for (const id of nextModel.ids) {
-          const node = state.nodes.get(id);
-          const place = nextLayout.place[id];
-          if (!node || !place) continue;
-          Object.assign(node, {
-            fx: place.lane,
-            fy: place.row,
-            fa: place.vis ? 1 : 0,
-            fs: 1,
-            tx: place.lane,
-            ty: place.row,
-            ta: place.vis ? 1 : 0,
-            t0: now,
-            dur: 0,
-            kind: "shift",
-            land: now,
-            pulseAt: -9,
-            hashAt: now,
-            hash: nextLayout.hash[id] ?? node.hash,
-          });
-        }
-        for (const [key, edge] of state.edges) {
-          const visible = nextLayout.edges.has(key) ? 1 : 0;
-          Object.assign(edge, { fp: visible, tp: visible, t0: now, dur: 0 });
-        }
-        state.height = {
-          from: nextLayout.order.length,
-          to: nextLayout.order.length,
-          t0: now,
-          dur: 0,
-          v: nextLayout.order.length,
-        };
-        state.busyUntil = now;
-        state.introduced = true;
-      } else if (firstTransition || previousStrategy === null) {
-        // First appearance: rows arrive from the bottom of their own slot in a
-        // quick cascade, bottom row first, and each edge draws in behind its
-        // parent's arrival.
-        const count = nextLayout.order.length;
-        const step = MOTION.intro / Math.max(1, count);
-        const startForRow = (row: number) => now + (count - 1 - row) * step;
-
-        for (const id of nextModel.ids) {
-          const node = state.nodes.get(id);
-          const place = nextLayout.place[id];
-          if (!node || !place) continue;
-          Object.assign(node, {
-            fx: place.lane,
-            fy: place.row,
-            fa: 0,
-            fs: 0.35,
-            tx: place.lane,
-            ty: place.row,
-            ta: place.vis ? 1 : 0,
-            t0: startForRow(place.row),
-            dur: MOTION.standard,
-            kind: "appear",
-            land: startForRow(place.row),
-            pulseAt: -9,
-            hashAt: now,
-            hash: nextLayout.hash[id] ?? node.hash,
-          });
-        }
-
-        for (const edge of nextModel.edges) {
-          const entry = state.edges.get(edge.key);
-          if (!entry) continue;
-          if (!nextLayout.edges.has(edge.key)) {
-            Object.assign(entry, { fp: 0, tp: 0, t0: now, dur: 0 });
-            continue;
-          }
-          const parentRow = nextLayout.place[edge.parent]?.row ?? 0;
-          const childRow = nextLayout.place[edge.child]?.row ?? 0;
-          Object.assign(entry, {
-            fp: 0,
-            tp: 1,
-            t0: startForRow(parentRow) + 0.04,
-            dur: Math.max(0.05, (parentRow - childRow) * step),
-            linear: true,
-          });
-        }
-
-        state.height = { from: count, to: count, t0: now, dur: 0, v: count };
-        state.busyUntil = now + count * step + MOTION.standard;
-        state.introduced = true;
-      } else {
-        const previousLayout = nextModel.layouts[previousStrategy];
-        const kinds = new Map<string, NodeKind>();
-
-        for (const id of nextModel.ids) {
-          const from = previousLayout.place[id];
-          const to = nextLayout.place[id];
-          if (!from || !to) continue;
-          if (from.vis && to.vis && from.lane !== to.lane) {
-            kinds.set(id, "flight");
-          } else if (
-            from.vis &&
-            !to.vis &&
-            nextModel.branchCommitIds.has(id) &&
-            nextStrategy === "squash"
-          ) {
-            kinds.set(id, "absorb");
-          } else if (
-            !from.vis &&
-            to.vis &&
-            nextModel.branchCommitIds.has(id) &&
-            previousStrategy === "squash"
-          ) {
-            kinds.set(id, "emit");
-          }
-        }
-
-        for (const id of nextModel.ids) {
-          const node = state.nodes.get(id);
-          const from = previousLayout.place[id];
-          const to = nextLayout.place[id];
-          if (!node || !from || !to) continue;
-          const base = {
-            fx: node.x,
-            fy: node.y,
-            fa: node.a,
-            fs: node.s,
-            tx: to.lane,
-            ty: to.row,
-            ta: to.vis ? 1 : 0,
-            hash: nextLayout.hash[id] ?? node.hash,
-          };
-          const kind = kinds.get(id);
-
-          if (kind) {
-            Object.assign(node, base, {
-              t0: now,
-              dur: MOTION.morph,
-              kind,
-              land: now + 0.86 * MOTION.morph,
-              pulseAt: kind === "absorb" ? -9 : now + 0.86 * MOTION.morph,
-              hashAt: now + 0.8 * MOTION.morph,
-            });
-            if (kind === "emit") node.fa = 0;
-          } else if (!from.vis && to.vis) {
-            Object.assign(node, base, {
-              fx: to.lane,
-              fy: to.row,
-              fa: 0,
-              fs: 0.35,
-              t0: now,
-              dur: MOTION.standard,
-              kind: "appear",
-              land: now + 0.22,
-              pulseAt: now + 0.2,
-              hashAt: now,
-            });
-          } else if (from.vis && !to.vis) {
-            Object.assign(node, base, {
-              tx: node.x,
-              ty: node.y,
-              t0: now,
-              dur: 0.24,
-              kind: "fade",
-              land: now,
-              pulseAt: -9,
-              hashAt: now,
-            });
-          } else if (from.vis || to.vis) {
-            const duration = Math.min(
-              MOTION.morph,
-              MOTION.standard + 0.02 * Math.abs(to.row - node.y),
-            );
-            Object.assign(node, base, {
-              t0: now,
-              dur: duration,
-              kind: "shift",
-              land: now + 0.6 * duration,
-              hashAt: now,
-            });
-          } else {
-            Object.assign(node, base, {
-              fx: to.lane,
-              fy: to.row,
-              fa: 0,
-              t0: now,
-              dur: 0,
-              kind: "shift",
-              land: now,
-              pulseAt: -9,
-              hashAt: now,
-            });
-          }
-        }
-
-        let maxEnd = now;
-        for (const edge of nextModel.edges) {
-          const entry = state.edges.get(edge.key);
-          if (!entry) continue;
-          const wasVisible = previousLayout.edges.has(edge.key);
-
-          if (nextLayout.edges.has(edge.key)) {
-            if (wasVisible && entry.p > 0.999) {
-              Object.assign(entry, { fp: 1, tp: 1, t0: now, dur: 0, linear: false });
-              continue;
-            }
-            Object.assign(entry, {
-              fp: entry.p,
-              tp: 1,
-              t0: now,
-              dur: MOTION.morph,
-              linear: false,
-            });
-            maxEnd = Math.max(maxEnd, now + MOTION.morph);
-          } else {
-            Object.assign(entry, { fp: entry.p, tp: 0, t0: now, dur: 0.22, linear: false });
-          }
-        }
-
-        for (const node of state.nodes.values()) {
-          maxEnd = Math.max(maxEnd, nodeEnd(node), node.pulseAt + MOTION.fast);
-        }
-
-        state.height = {
-          from: state.height.v,
-          to: nextLayout.order.length,
-          t0: now,
-          dur: MOTION.morph,
-          v: state.height.v,
-        };
-        state.busyUntil = Math.max(maxEnd, state.height.t0 + MOTION.morph);
-      }
-
-      state.shown = nextStrategy;
-    },
-    [],
-  );
-
-  useLayoutEffect(() => {
-    tickRef.current = (timestamp: number) => {
-      const state = stateRef.current;
-      state.raf = 0;
-      const currentModel = state.model;
-      if (!currentModel || !state.visible || document.hidden) return;
-
-      const params = paramsRef.current;
-      const delta = Math.min(0.05, state.last ? (timestamp - state.last) / 1000 : 0);
-      state.last = timestamp;
-      state.clock += delta * Math.max(0, params.speed);
-      const now = state.clock;
-
-      const height = state.height;
-      const heightProgress = height.dur <= 0 ? 1 : clamp((now - height.t0) / height.dur);
-      height.v = lerp(height.from, height.to, easeInOutCubic(heightProgress));
-      const stage = stageRef.current;
-      if (stage) {
-        setAttr(
-          stage,
-          "height",
-          `${round2(ROW_HEIGHT * height.v + STAGE_BOTTOM_PADDING)}px`,
-          false,
-        );
-      }
-
-      let needsFrame = now < state.busyUntil;
-
-      for (const [id, node] of state.nodes) {
-        advanceNode(node, now);
-        const isActive = state.active === id ? 1 : 0;
-        const gain = 1 - Math.exp(-(20 * delta));
-        node.hv += (isActive - node.hv) * gain;
-        if (Math.abs(isActive - node.hv) < 0.002) node.hv = isActive;
-        else needsFrame = true;
-
-        const x = nodeX(node.x);
-        const y = nodeY(node.y);
-
-        const nodeElement = nodeRefs.current.get(id);
-        if (nodeElement) {
-          const scale = node.s * (1 + 0.16 * node.lift);
-          setAttr(
-            nodeElement,
-            "transform",
-            `translate(${round2(x)} ${round2(y)}) scale(${round2(scale)})`,
-          );
-          setAttr(nodeElement, "opacity", `${round2(node.a)}`);
-        }
-
-        const ring = ringRefs.current.get(id);
-        if (ring) {
-          const pulse = (now - node.pulseAt) / MOTION.fast;
-          const pulsing = pulse >= 0 && pulse < 1;
-          const ease = pulsing ? easeEnter(pulse) : 0;
-          setAttr(ring, "cx", `${round2(x)}`);
-          setAttr(ring, "cy", `${round2(y)}`);
-          setAttr(ring, "r", `${round2(5 + 10 * ease)}`);
-          setAttr(ring, "opacity", pulsing ? `${round2(0.5 * (1 - pulse))}` : "0");
-        }
-
-        const row = rowRefs.current.get(id);
-        if (row) {
-          setAttr(
-            row,
-            "transform",
-            `translate3d(0, ${round2(ROW_HEIGHT * node.y)}px, 0) scale(${(1 + 0.008 * node.lift).toFixed(4)})`,
-            false,
-          );
-          setAttr(row, "opacity", `${round2(node.ra)}`, false);
-          setAttr(row, "--lift", `${round2(node.lift)}`, false);
-          setAttr(row, "visibility", node.ra < 0.01 ? "hidden" : "visible", false);
-          setAttr(row, "z-index", node.lift > 0.01 ? "3" : "1", false);
-        }
-
-        const hashElement = hashRefs.current.get(id);
-        const hash = now >= node.hashAt ? node.hash : node.shown || node.hash;
-        if (hashElement && hash !== node.shown) {
-          const hadShown = node.shown !== "";
-          node.shown = hash;
-          hashElement.textContent = hash;
-          if (hadShown) {
-            // Re-adding the attribute after a reflow restarts the flash when
-            // two rewrites land back to back.
-            hashElement.removeAttribute("data-flash");
-            void hashElement.offsetWidth;
-            hashElement.setAttribute("data-flash", "");
-          }
-        }
-      }
-
-      for (const edge of currentModel.edges) {
-        const edgeState = state.edges.get(edge.key);
-        if (!edgeState) continue;
-        const progress = advanceEdge(edgeState, now);
-        const path = edgeRefs.current.get(edge.key);
-        if (!path) continue;
-        if (progress <= 0.001) {
-          setAttr(path, "opacity", "0");
-          continue;
-        }
-        const child = state.nodes.get(edge.child);
-        const parent = state.nodes.get(edge.parent);
-        if (!child || !parent) continue;
-        setAttr(
-          path,
-          "d",
-          edgePath(nodeX(parent.x), nodeY(parent.y), nodeX(child.x), nodeY(child.y), edge.merge),
-        );
-        setAttr(path, "opacity", "1");
-        setAttr(path, "stroke-dasharray", progress >= 0.999 ? "none" : `${round2(progress)} 2`);
-      }
-
-      const cardWrap = cardWrapRef.current;
-      if (cardWrap && state.active) {
-        const node = state.nodes.get(state.active);
-        if (node) {
-          const total = ROW_HEIGHT * height.v + STAGE_BOTTOM_PADDING;
-          const below = ROW_Y_START + (node.y + 1) * ROW_HEIGHT + 4;
-          const above = ROW_Y_START + ROW_HEIGHT * node.y - state.card.h - 4;
-          const y = below + state.card.h > total + 24 && above > -24 ? above : below;
-          if (!state.card.open) {
-            state.card.y = y;
-            state.card.open = true;
-          }
-          const gain = 1 - Math.exp(-(22 * delta));
-          state.card.y += (y - state.card.y) * gain;
-          if (Math.abs(y - state.card.y) < 0.3) state.card.y = y;
-          else needsFrame = true;
-          setAttr(cardWrap, "transform", `translate3d(0, ${round2(state.card.y)}px, 0)`, false);
-        }
-      } else {
-        state.card.open = false;
-      }
-
-      if (
-        params.autoplay &&
-        !params.controlled &&
-        !params.paused &&
-        !params.reduced &&
-        params.speed > 0 &&
-        !state.touched &&
-        !state.hovering &&
-        state.introduced &&
-        params.offered.length > 1
-      ) {
-        needsFrame = true;
-        if (now > state.busyUntil + 2.6) {
-          const cycle = AUTOPLAY_ORDER.filter((item) => params.offered.includes(item));
-          const next = cycle[(cycle.indexOf(params.strategy) + 1) % cycle.length];
-          state.busyUntil = now + 99;
-          if (next) setInternalStrategy(next);
-        }
-      }
-
-      if (needsFrame) state.raf = requestAnimationFrame(tickRef.current);
-    };
-  }, [setAttr]);
-
-  const startLoop = useCallback(() => {
-    const state = stateRef.current;
-    if (state.raf || !state.visible || document.hidden) return;
-    state.last = 0;
-    state.raf = requestAnimationFrame(tickRef.current);
-  }, []);
-
-  useLayoutEffect(() => {
-    const state = stateRef.current;
-    resetState(model);
-    if (state.shown === resolvedStrategy && state.introduced) return;
-
-    const instant = reducedMotion || speed <= 0;
-    if (state.introduced || instant) {
-      transitionTo(model, resolvedStrategy, instant);
-    } else {
-      if (!state.visible) return;
-      transitionTo(model, resolvedStrategy, false);
-    }
-
-    startLoop();
-    if (instant) {
-      state.last = 0;
-      const wasVisible = state.visible;
-      state.visible = true;
-      tickRef.current(performance.now());
-      state.visible = wasVisible;
-      if (state.raf && !wasVisible) {
-        cancelAnimationFrame(state.raf);
-        state.raf = 0;
-      }
-    }
-  }, [model, resolvedStrategy, reducedMotion, speed, transitionTo, resetState, startLoop]);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const state = stateRef.current;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        state.visible = entries.some((entry) => entry.isIntersecting);
-        if (!state.visible) return;
-
-        if (!state.introduced && state.model) {
-          const instant = paramsRef.current.reduced || paramsRef.current.speed <= 0;
-          transitionTo(state.model, paramsRef.current.strategy, instant);
-        }
-        startLoop();
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(root);
-
-    const onVisibilityChange = () => {
-      if (!document.hidden) startLoop();
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      if (state.raf) cancelAnimationFrame(state.raf);
-      state.raf = 0;
-    };
-  }, [startLoop, transitionTo]);
-
-  // Wake the loop when any playback control changes: unpausing, turning
-  // autoplay back on or changing speed must not wait for the next pointer event.
-  // The values are read from `paramsRef` inside the tick.
-  useEffect(() => {
-    startLoop();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- playback controls only wake the loop; they are read from `paramsRef` inside the tick
-  }, [paused, autoplay, speed, startLoop]);
-
-  const selectStrategy = useCallback(
-    (next: Strategy, announce = true) => {
-      if (announce) stateRef.current.touched = true;
-      if (!controlled) setInternalStrategy(next);
-      onStrategyChange?.(next);
-      if (announce) setAnnouncement(model.layouts[next].summary);
-    },
-    [controlled, onStrategyChange, model],
-  );
-
-  useEffect(() => {
-    if (!activeId) return;
-    // On touch there is no pointer leave, so a tap elsewhere on the page is the
-    // only thing that dismisses the card.
-    const onPointerDown = (event: PointerEvent) => {
-      if (
-        event.pointerType !== "mouse" &&
-        !(event.target instanceof Node && stageRef.current?.contains(event.target))
-      ) {
-        setHoveredId(null);
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [activeId]);
-
-  useLayoutEffect(() => {
-    const state = stateRef.current;
-    state.active = activeId;
-    const card = cardWrapRef.current;
-    if (card && activeId) {
-      state.card.h = card.offsetHeight;
-      const node = state.nodes.get(activeId);
-      const total = ROW_HEIGHT * state.height.v + STAGE_BOTTOM_PADDING;
-      if (node) {
-        setCardAbove(ROW_Y_START + (node.y + 1) * ROW_HEIGHT + 4 + state.card.h > total + 24);
-      }
-    }
-    startLoop();
-  }, [activeId, startLoop]);
-
-  const titleText = title ?? pullRequest.title;
-  const gutter = ROW_HEIGHT + (model.lanes - 1) * LANE_STEP;
-  const activeCommit = activeId ? (model.commits[activeId] ?? null) : null;
-
-  const [cardState, setCardState] = useState<{ id: string | null; session: number; open: boolean }>(
-    {
-      id: null,
-      session: 0,
-      open: false,
-    },
-  );
-
-  // Derived during render rather than in an effect, so the card never paints a
-  // frame with the previous commit's content.
-  if (activeId && (cardState.id !== activeId || !cardState.open)) {
-    setCardState({
-      id: activeId,
-      session: cardState.open ? cardState.session : cardState.session + 1,
-      open: true,
-    });
-  } else if (!activeId && cardState.open) {
-    setCardState({ ...cardState, open: false });
+  function changeStrategy(next: Strategy) {
+    if (controlled === undefined) setUncontrolled(next);
+    onStrategyChange?.(next);
   }
 
-  const cardCommit = activeCommit ?? (cardState.id ? (model.commits[cardState.id] ?? null) : null);
-  const activeBranch = activeCommit?.branch;
-  const rowOrder = [...layout.order, ...model.ids.filter((id) => !layout.place[id]?.vis)];
-  const domIdFor = (id: string) => `${uniqueId}-c-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const sectionStyle = {
-    ...style,
-    "--bg-gutter": `${gutter}px`,
-    "--bg-base": accent ?? "var(--chart-1)",
-  } as CSSProperties;
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const last = layout.order.length - 1;
+    const row = selectedId === undefined ? 0 : (rowOf.get(selectedId) ?? 0);
+    const next = {
+      ArrowDown: Math.min(last, row + 1),
+      ArrowUp: Math.max(0, row - 1),
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setPicked(layout.order[next] ?? null);
+  }
 
   return (
     <section
-      ref={rootRef}
       data-slot="branch-graph"
+      aria-labelledby={`${id}-title`}
       className={cn(
-        "@container grid w-full min-w-0 gap-2 rounded-xl border border-border bg-card p-2 text-body-2-regular text-foreground lit edge",
+        "@container w-full min-w-0 overflow-hidden rounded-3xl border border-border bg-card text-foreground lit edge",
         className,
       )}
-      style={sectionStyle}
-      aria-label={label ?? `${titleText}, commit graph of ${model.head} and ${model.base}`}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") stateRef.current.hovering = true;
-      }}
-      onPointerLeave={() => {
-        stateRef.current.hovering = false;
-        startLoop();
-      }}
+      {...props}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1 pr-1 pl-4 @max-2xl:pl-3">
-        {titleText ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <GitBranch aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 truncate text-body-medium">{titleText}</span>
-            <span className="shrink-0 text-body-2-regular text-muted-foreground tabular-nums">
-              #{pullRequest.number}
-            </span>
-          </div>
-        ) : null}
-
-        {availableStrategies.length > 1 ? (
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 pt-5 pb-3">
+        <div className="grid min-w-0 gap-0.5">
+          <h2 id={`${id}-title`} className="truncate text-title-1-semibold">
+            {pullRequest.title}
+          </h2>
+          <p className="truncate text-caption-1-regular text-muted-foreground tnum">
+            #{pullRequest.number} · {pullRequest.branch} into {base}
+          </p>
+        </div>
+        {canLand && strategies.length > 1 ? (
           <SegmentedControl
-            options={availableStrategies.map((value) => ({ value, label: STRATEGY_LABELS[value] }))}
-            value={resolvedStrategy}
-            onValueChange={(next) => {
-              if (next !== resolvedStrategy) selectStrategy(next as Strategy);
-            }}
-            label="Merge strategy preview"
-            className="shrink-0 @max-2xl:basis-full @max-2xl:[&>button]:flex-1 @max-2xl:[&>button]:min-w-0 @max-2xl:[&>button]:px-2"
+            size="sm"
+            label="Merge strategy"
+            options={strategies.map((value) => ({ value, label: STRATEGY_LABELS[value] }))}
+            value={strategy}
+            onValueChange={(next) => changeStrategy(next as Strategy)}
+            className="@max-lg:w-full @max-lg:[&>button]:flex-1"
           />
         ) : null}
+      </header>
+
+      <div className="flex items-baseline justify-between gap-4 px-5 pb-4 text-body-2-regular text-muted-foreground">
+        <p aria-live="polite">{layout.summary}</p>
+        <p className="shrink-0">
+          <NumberFlow value={layout.onBase} duration={duration.slow * 1000} />{" "}
+          {layout.onBase === 1 ? "commit" : "commits"} on {base}
+        </p>
       </div>
 
-      <div
-        ref={stageRef}
-        data-slot="branch-graph-stage"
-        className="relative min-w-0 rounded-lg border border-border bg-background select-none [contain:layout]"
-        style={{ height: ROW_HEIGHT * model.initial.length + STAGE_BOTTOM_PADDING }}
-        onPointerLeave={(event) => {
-          if (
-            event.pointerType === "mouse" &&
-            document.activeElement !== event.currentTarget.querySelector("[role=listbox]")
-          ) {
-            setHoveredId(null);
-          }
-        }}
-      >
-        <div
-          className="absolute inset-0 rounded-[inherit]"
+      <div className="border-y border-border py-2">
+        <motion.div
           role="listbox"
           tabIndex={0}
-          aria-label={`Commits, newest first. ${layout.summary}`}
-          aria-activedescendant={activeId ? domIdFor(activeId) : undefined}
-          onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-            const order = layout.order;
-            const current = activeId ? order.indexOf(activeId) : -1;
-            let next = -2;
-
-            if (event.key === "ArrowDown") {
-              next = Math.min(order.length - 1, current + 1);
-            } else if (event.key === "ArrowUp") {
-              next = current < 0 ? 0 : Math.max(0, current - 1);
-            } else if (event.key === "Home") {
-              next = 0;
-            } else if (event.key === "End") {
-              next = order.length - 1;
-            } else if (event.key === "Escape" && activeId) {
-              event.preventDefault();
-              setHoveredId(null);
-              return;
-            }
-
-            if (next !== -2) {
-              event.preventDefault();
-              stateRef.current.touched = true;
-              setHoveredId(order[next] ?? null);
-            }
-          }}
-          onFocus={() => {
-            if (!activeId && layout.order.length) {
-              setHoveredId(layout.order[0] ?? null);
-            }
-          }}
-          onBlur={() => setHoveredId(null)}
+          aria-label="Commits, newest first"
+          aria-activedescendant={selectedId === undefined ? undefined : optionId(selectedId)}
+          onKeyDown={onKeyDown}
+          initial={false}
+          animate={{ height }}
+          transition={travel}
+          // The focus ring is drawn by a layer above the rows; the list's own
+          // outline would be covered by the opaque ones.
+          className="relative outline-none after:pointer-events-none after:absolute after:inset-0 after:z-3 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus-ring"
         >
-          {rowOrder.map((id) => {
-            const commit = model.commits[id];
-            if (!commit) return null;
-            const visible = layout.place[id]?.vis ?? false;
+          {all.map((commit) => {
+            const row = rowOf.get(commit.id);
+            const visible = row !== undefined;
+            const hash = layout.hash[commit.id] ?? commit.hash;
             return (
-              <CommitRow
-                key={id}
-                id={id}
-                commit={commit}
-                openRow={model.layouts.open.place[id]?.row ?? 0}
-                visible={visible}
-                active={activeId === id}
-                dimmed={Boolean(activeBranch) && commit.branch !== activeBranch}
-                tags={layout.tags[id] ?? []}
-                hash={layout.hash[id] ?? ""}
-                rowDomId={visible ? domIdFor(id) : undefined}
-                rowRef={(element) => {
-                  if (element) rowRefs.current.set(id, element);
-                  else rowRefs.current.delete(id);
-                }}
-                hashRef={(element) => {
-                  if (element) hashRefs.current.set(id, element);
-                  else hashRefs.current.delete(id);
-                }}
-                onHover={setHoveredId}
-                onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
-                  stateRef.current.touched = true;
-                  if (event.pointerType !== "mouse") {
-                    setHoveredId((current) => (current === id ? null : id));
-                  }
-                }}
-              />
+              <motion.div
+                key={commit.id}
+                id={optionId(commit.id)}
+                // Rows keep their DOM order while they move, so their position
+                // in the list is stated rather than implied.
+                role={visible ? "option" : undefined}
+                aria-hidden={visible ? undefined : true}
+                aria-selected={visible ? commit.id === selectedId : undefined}
+                aria-posinset={visible ? row + 1 : undefined}
+                aria-setsize={visible ? layout.order.length : undefined}
+                onClick={() => setPicked(commit.id)}
+                initial={false}
+                animate={{ y: (row ?? 0) * ROW, opacity: visible ? 1 : 0 }}
+                transition={{ y: travel, opacity: fade }}
+                style={{ paddingInlineStart: gutter }}
+                className={cn(
+                  "absolute inset-x-0 top-0 flex h-9 cursor-pointer items-center gap-4 pe-5 text-caption-1-regular text-muted-foreground",
+                  // The branch's rows are opaque and on top: they are the ones
+                  // that travel, and they pass over the rows they overtake.
+                  commit.branch === pullRequest.branch && "z-1 bg-card",
+                  commit.id === selectedId ? "bg-brand-subtle" : "hover:bg-accent",
+                  !visible && "pointer-events-none",
+                )}
+              >
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  <span
+                    className={cn(
+                      "min-w-0 truncate text-body-2-regular",
+                      commit.id === selectedId ? "text-brand-strong" : "text-foreground",
+                    )}
+                  >
+                    {commit.message}
+                  </span>
+                  {layout.refs[commit.id]?.map((name) => (
+                    <BranchRef key={name} name={name} color={branchColor(branches, name)} />
+                  ))}
+                </span>
+                <span className="w-28 truncate @max-2xl:hidden">{commit.author.name}</span>
+                <span key={hash} className="animate-fade-in font-mono @max-md:hidden">
+                  {hash}
+                </span>
+                <span className="w-14 text-end whitespace-nowrap tnum @max-lg:hidden">
+                  {commit.date}
+                </span>
+              </motion.div>
             );
           })}
-        </div>
 
-        <GraphSvg
-          model={model}
-          width={gutter}
-          edgeRefs={edgeRefs}
-          ringRefs={ringRefs}
-          nodeRefs={nodeRefs}
-          activeBranch={activeBranch}
+          <svg
+            aria-hidden
+            width={gutter}
+            className="pointer-events-none absolute start-0 top-0 z-2 h-full overflow-visible rtl:-scale-x-100"
+          >
+            {all.flatMap((commit) =>
+              commit.parents.map((_, index) => {
+                const parent = layout.parents[commit.id]?.[index];
+                // History is often cut short; a parent outside it has no edge.
+                if (parent === undefined || !byId.has(parent)) return null;
+                const merge = index > 0;
+                const source = merge ? (byId.get(parent) ?? commit) : commit;
+                return (
+                  <motion.path
+                    key={`${commit.id}-${index}`}
+                    initial={false}
+                    animate={{
+                      d: edgePath(point(parent), point(commit.id), merge),
+                      opacity: rowOf.has(commit.id) ? 1 : 0,
+                    }}
+                    transition={travel}
+                    fill="none"
+                    stroke={branchColor(branches, source.branch)}
+                    strokeWidth={2}
+                  />
+                );
+              }),
+            )}
+            {all.map((commit) => {
+              const { x, y } = point(commit.id);
+              const color = branchColor(branches, commit.branch);
+              const merge = commit.parents.length > 1;
+              return (
+                <motion.circle
+                  key={commit.id}
+                  initial={false}
+                  animate={{ cx: x, cy: y, opacity: rowOf.has(commit.id) ? 1 : 0 }}
+                  transition={travel}
+                  r={merge ? 4 : 5}
+                  // A merge is hollow: a joint in the line, not work of its own.
+                  fill={merge ? "var(--card)" : color}
+                  stroke={color}
+                  strokeWidth={merge ? 2 : 0}
+                />
+              );
+            })}
+          </svg>
+        </motion.div>
+      </div>
+
+      {selected ? (
+        <CommitDetail
+          commit={selected}
+          hash={layout.hash[selected.id] ?? selected.hash}
+          parents={(layout.parents[selected.id] ?? []).flatMap((parentId) =>
+            rowOf.has(parentId) ? [{ id: parentId, hash: layout.hash[parentId] ?? "" }] : [],
+          )}
+          onSelect={setPicked}
         />
-
-        <CommitCard
-          cardWrapRef={cardWrapRef}
-          open={Boolean(activeCommit)}
-          above={cardAbove}
-          commit={cardCommit}
-          hash={cardCommit ? (layout.hash[cardCommit.id] ?? "") : ""}
-          session={cardState.session}
-        />
-      </div>
-
-      <div className="flex min-h-8 items-center px-4 pb-1 @max-lg:px-3">
-        <span className="text-body-2-regular text-muted-foreground">{layout.summary}</span>
-      </div>
-
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+      ) : null}
     </section>
+  );
+}
+
+function BranchRef({ name, color }: { name: string; color: string }) {
+  return (
+    <span
+      className="inline-flex h-5 min-w-0 shrink-0 animate-fade-in items-center gap-1.5 rounded-sm border px-1.5 text-caption-2-medium text-foreground @max-lg:max-w-24"
+      style={{
+        backgroundColor: `color-mix(in oklab, ${color} 12%, var(--card))`,
+        borderColor: `color-mix(in oklab, ${color} 32%, var(--border))`,
+      }}
+    >
+      <span
+        aria-hidden
+        className="size-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: color }}
+      />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
+function CommitDetail({
+  commit,
+  hash,
+  parents,
+  onSelect,
+}: {
+  commit: Commit;
+  hash: string;
+  parents: { id: string; hash: string }[];
+  onSelect: (id: string) => void;
+}) {
+  const { additions = 0, deletions = 0, files } = commit;
+
+  return (
+    <div data-slot="branch-graph-detail" className="grid gap-3 px-5 py-4">
+      <div className="grid gap-1">
+        <p className="truncate text-body-medium">{commit.message}</p>
+        {/* Where a description is likely to wrap, both lines are reserved so that
+            arrowing through the list does not make the panel jump. */}
+        <p className="line-clamp-2 min-h-9 @2xl:min-h-0 text-body-2-regular text-muted-foreground">
+          {commit.body ?? "No description."}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption-1-regular text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <Avatar size="sm" aria-hidden>
+            {commit.author.avatar ? <AvatarImage src={commit.author.avatar} alt="" /> : null}
+            <AvatarFallback>{avatarInitials(commit.author.name)}</AvatarFallback>
+          </Avatar>
+          <span className="text-foreground">{commit.author.name}</span>
+          <span className="tnum">{commit.date}</span>
+        </span>
+
+        <span className="font-mono">
+          {hash === commit.hash ? null : (
+            <>
+              <span className="sr-only">Rewritten from </span>
+              <s className="text-text-tertiary">{commit.hash}</s>{" "}
+              <span className="sr-only">to </span>
+            </>
+          )}
+          <span className="text-foreground">{hash}</span>
+        </span>
+
+        {parents.length > 0 ? (
+          <span className="flex items-center gap-1.5">
+            {parents.length > 1 ? "Parents" : "Parent"}
+            {parents.map((parent) => (
+              <button
+                key={parent.id}
+                type="button"
+                onClick={() => onSelect(parent.id)}
+                className="cursor-pointer rounded-sm font-mono text-brand-strong hover:underline"
+              >
+                {parent.hash}
+              </button>
+            ))}
+          </span>
+        ) : null}
+
+        <span className="ms-auto flex items-center gap-2 tnum">
+          {files === undefined ? null : <span>{plural(files, "file")}</span>}
+          <span className="text-success-strong">
+            +{additions}
+            <span className="sr-only"> added</span>
+          </span>
+          <span className="text-destructive-strong">
+            −{deletions}
+            <span className="sr-only"> removed</span>
+          </span>
+        </span>
+      </div>
+    </div>
   );
 }
