@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
@@ -38,7 +38,7 @@ jobs:
       # PATH. Installing the exact pinned version is the one approach that needs
       # neither a lockfile nor a second moving part.
       - name: Install pnpm
-        run: npm install --global pnpm@11.15.1
+        run: npm install --global pnpm@12.30.1
 
       - run: pnpm install
 
