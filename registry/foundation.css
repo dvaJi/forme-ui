@@ -583,6 +583,14 @@
   /* A card thrown off a stack, from wherever it was dragged to. Set
      `--fling-direction` (1 or -1), and `--fling-from` / `--fling-rotate`. */
   --animate-fling-out: fling-out var(--duration-standard) var(--ease-exit) forwards;
+  /* A commit tag sliding in beside its row; delay it in the class so a tag
+     that appears mid-rebase waits for the row to land. */
+  --animate-tag-in: tag-in var(--duration-standard) var(--ease-standard) both;
+  /* A rewritten hash flashing to the lane accent and settling back. */
+  --animate-hash-flash: hash-flash 900ms var(--ease-standard);
+  /* The detail card opening under its row, or above it when there is room. */
+  --animate-card-in: card-in var(--duration-standard) var(--ease-entrance) both;
+  --animate-card-in-above: card-in-above var(--duration-standard) var(--ease-entrance) both;
 }
 
 /* --- Utilities: the recipes ---------------------------------------------- */
@@ -965,6 +973,42 @@
     translate: calc(var(--fling-direction, 1) * 120%) 0;
     rotate: calc(var(--fling-direction, 1) * 12deg);
     opacity: 0;
+  }
+}
+
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    translate: -4px 0;
+  }
+}
+
+/* The colour returns to the text's own after 30%, so the base colour has to be
+   declared on the keyframe, not on the element. */
+@keyframes hash-flash {
+  0% {
+    color: var(--bg-base);
+    opacity: 0;
+    translate: 0 3px;
+  }
+  30% {
+    color: var(--bg-base);
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+@keyframes card-in-above {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(4px);
   }
 }
 
